@@ -7,25 +7,17 @@
 - שירותים חיצוניים: Google Sheets בלבד, ובנוסף ספק התשלום של הלקוח וכלי מדידה אם הוגדרו.
 - מתאים לתוכנית אחסון בסיסית. ב-Vercel יש לוודא שהתוכנית מתאימה לשימוש מסחרי: Hobby מיועדת לשימוש לא-מסחרי.
 
-## Preview בלבד (פיילוט): Vercel CLI
-`vercel deploy` **בלי** `--prod` יוצר תמיד פריסת Preview. בשלב הזה לא מחברים את Git ל-Vercel, כי ייבוא דרך הדשבורד מפעיל מיד פריסת Production של הענף הראשי.
-
-1. במחשב עם Node 22: `git clone <repo>`, אחר כך `cd <repo>` ו-`npm install`.
-2. `npx vercel login`, ואז `npx vercel link`, שיוצר פרויקט חדש בשם הלקוח.
-3. ב-Vercel → Project → Settings → Environment Variables מגדירים את המשתנים **בסביבת Preview בלבד**:
-   - `APP_ENV=preview`
-   - `CONFIG_PROFILE` (`client`, או `demo-free` לבדיקה ראשונה)
-   - `PORTAL_PASSWORD`, `SESSION_SECRET`
-   - `SHEETS_MODE=google`
-   - `GOOGLE_SHEETS_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`
-4. `npx vercel deploy`. הפקודה מחזירה כתובת `https://<project>-<hash>.vercel.app`. הקובץ `.vercelignore` מונע העלאה של `.env.local` ושל נתונים מקומיים.
-5. Deployment Protection: פריסות Preview מוגנות כברירת מחדל בהתחברות ל-Vercel. לבדיקה בטלפון: מתחברים ל-Vercel בטלפון, או יוצרים Shareable Link (Deployment → Share), או מכבים זמנית את ההגנה ל-Preview.
-6. בודקים לפי `QA_CHECKLIST.md`.
+## Preview — חשוב לדעת לפני פריסה ראשונה ב-Vercel
+- **הפריסה הראשונה תמיד מסומנת Production.** כך קורה בייבוא מ-Git, ב-`vercel deploy` בלי `--prod` ובפריסה מענף שאינו ענף הייצור. אין דרך לעקוף את זה ([תיעוד](https://vercel.com/docs/deployments/environments#first-deployment)). רק מהפריסה השנייה ואילך, ענף שאינו ענף הייצור ו-`vercel` בלי `--prod` יוצרים Preview.
+- **להשאיר את הפריסה הראשונה פרטית:** לפני הפריסה הראשונה מגדירים Deployment Protection = **All Deployments** עם **Vercel Authentication**, בברירת המחדל של הצוות או בפרויקט. ההגדרה זמינה בחינם בכל התוכניות ([תיעוד](https://vercel.com/docs/deployment-protection)), והיא מגינה על כל הכתובות, כולל כתובת ה-Production, כך שרק משתמשי Vercel עם הרשאה נכנסים.
+- **פריסות Preview:** הקוד נדחף לענף `preview`, וכל דחיפה יוצרת Preview. משתני הסביבה מוגדרים בסביבת **Preview** בלבד.
+- **בטלפון:** מתחברים ל-Vercel, או יוצרים Shareable Link לפריסה.
+- **שינוי הגנה** הוא הגדרת אבטחה, ולכן בעל החשבון מבצע אותו בעצמו.
 
 ## Production (רק באישור מפעיל מפורש)
 1. מגדירים את המשתנים בסביבת **Production**, עם `APP_ENV=production`.
 2. `npm run check:readiness` עם אותם ערכים מחזיר 0 BLOCKERS.
-3. `npx vercel deploy --prod`. אם רוצים פריסה אוטומטית מ-Git, מחברים את המאגר ב-Settings → Git רק בשלב הזה.
+3. משנים את Deployment Protection ל-Standard, כדי שכתובת ה-Production תהיה ציבורית, ומפרסמים מענף הייצור או עם `vercel deploy --prod`.
 4. דומיין: Settings → Domains → DNS. מוודאים HTTPS והפניית www.
 5. ב-Vercel, תוכנית Hobby מיועדת לשימוש לא-מסחרי. לאתר של לקוח משלם יש לבחור תוכנית מתאימה.
 
