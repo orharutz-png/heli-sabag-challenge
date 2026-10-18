@@ -1,0 +1,54 @@
+/**
+ * Production readiness report for the ACTIVE config + environment.
+ * Usage: CONFIG_PROFILE=client APP_ENV=production npx tsx scripts/check-readiness.ts
+ * Exit code 1 when anything blocks a production launch. Never prints secret values.
+ */
+import clientConfig from "../client.config";
+import demoFree from "../config/demos/demo-free.config";
+import demoPaid from "../config/demos/demo-paid.config";
+import demoManual from "../config/demos/demo-manual.config";
+import { resolveConfig, ConfigError } from "../src/config/resolve";
+
+const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual } as const;
+const profile = (process.env.CONFIG_PROFILE ?? "client") as keyof typeof profiles;
+const e = process.env;
+const blockers: string[] = [];
+const notes: string[] = [];
+
+let cfg;
+try {
+  cfg = resolveConfig(profiles[profile]);
+} catch (err) {
+  console.error(err instanceof ConfigError ? err.message : String(err));
+  process.exit(1);
+}
+
+if (profile !== "client") blockers.push(`CONFIG_PROFILE=${profile} is a demo profile`);
+if (cfg.meta.isDemo) blockers.push("Config is demo data (meta.isDemo = true)");
+if (cfg.copyStatus !== "client_approved") blockers.push("Landing copy not approved by the client (copyStatus)");
+for (const [name, doc] of [["Privacy policy", cfg.legal.privacy], ["Terms of use", cfg.legal.terms]] as const) {
+  if (doc.status === "missing" || doc.status === "draft_pending_approval") blockers.push(`${name}: ${doc.status}`);
+}
+if (!cfg.whatsapp.groupUrl) blockers.push("WhatsApp group link missing");
+if (e.APP_ENV !== "production") blockers.push(`APP_ENV is "${e.APP_ENV ?? "development"}" (must be production)`);
+if (!e.PORTAL_PASSWORD || e.PORTAL_PASSWORD.length < 8) blockers.push("PORTAL_PASSWORD missing or shorter than 8");
+if (!e.SESSION_SECRET || e.SESSION_SECRET.length < 32) blockers.push("SESSION_SECRET missing or shorter than 32");
+if (e.SHEETS_MODE !== "google") blockers.push("SHEETS_MODE must be google");
+else if (!e.GOOGLE_SHEETS_SPREADSHEET_ID || !e.GOOGLE_SERVICE_ACCOUNT_EMAIL || !e.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY) blockers.push("Google Sheets credentials incomplete");
+else notes.push("Google Sheets configured — verify a real test registration lands in the right tab");
+
+if (cfg.registration.mode === "paid") {
+  const p = cfg.registration.paid!.provider;
+  if (p === "mock") blockers.push("Payment provider is the mock (not allowed in production)");
+  else if (p === "manual") notes.push("Manual payment: the business verifies each payment and sends access itself");
+  else blockers.push(`Payment provider "${p}" has no verified adapter in this template`);
+}
+if (cfg.analytics.ga4MeasurementId || cfg.analytics.metaPixelId) notes.push(`Tracking: consentRequired=${cfg.analytics.consentRequired}`);
+if (!cfg.meta.siteUrl) notes.push("meta.siteUrl not set");
+if (!cfg.deployment.domain) notes.push("deployment.domain not set");
+if (cfg.deployment.target === "NOT_YET_DECIDED") notes.push("deployment.target not decided");
+
+console.log(`Profile: ${profile} · client: ${cfg.meta.clientId} · cohort: ${cfg.challenge.cohortId}`);
+console.log(blockers.length ? `\nBLOCKERS (${blockers.length}):\n- ${blockers.join("\n- ")}` : "\nNo blockers found.");
+if (notes.length) console.log(`\nNotes:\n- ${notes.join("\n- ")}`);
+process.exit(blockers.length ? 1 : 0);

@@ -1,0 +1,73 @@
+import type { ResolvedConfig, ResolvedDay } from "@/config/resolve";
+
+/** Unlock rule: a day is open at exactly opensAt and after (>=). */
+export const isDayOpen = (day: ResolvedDay, now: Date) => now.getTime() >= day.opensAtDate.getTime();
+
+/** Registration is open strictly before registrationClosesAt. */
+export const isRegistrationOpen = (cfg: ResolvedConfig, now: Date) =>
+  now.getTime() < cfg.resolvedSchedule.registrationClosesAt.getTime();
+
+/** Portal is closed at exactly portalClosesAt and after. null = never closes. */
+export const isPortalClosed = (cfg: ResolvedConfig, now: Date) =>
+  cfg.resolvedSchedule.portalClosesAt !== null && now.getTime() >= cfg.resolvedSchedule.portalClosesAt.getTime();
+
+/** Public info — safe to send for every day, locked or not. */
+export type PublicDay = {
+  id: string;
+  index: number;
+  title: string;
+  shortDescription: string;
+  opensAt: string; // ISO UTC
+};
+
+/** Unlocked payload — built ONLY for days that are already open. */
+export type OpenDayContent = {
+  intro: string[];
+  videos: { title?: string; provider: "youtube" | "vimeo"; embedUrl: string }[];
+  tasks: string[];
+  files: { id: string; label: string; href: string; external: boolean }[];
+  buttons: { label: string; href: string }[];
+};
+
+export type PortalDay = PublicDay & ({ status: "locked" } | { status: "open"; content: OpenDayContent });
+
+export function publicDays(cfg: ResolvedConfig): PublicDay[] {
+  return cfg.days.map((d) => ({
+    id: d.id,
+    index: d.index,
+    title: d.title,
+    shortDescription: d.shortDescription,
+    opensAt: d.opensAtDate.toISOString(),
+  }));
+}
+
+function openContent(day: ResolvedDay): OpenDayContent {
+  return {
+    intro: day.content.intro,
+    videos: day.videoEmbeds.map((v) => ({ title: v.title, provider: v.provider, embedUrl: v.embedUrl })),
+    tasks: day.content.tasks,
+    files: day.content.files.map((f) =>
+      f.source.type === "private"
+        ? { id: f.id, label: f.label, href: `/api/portal/files/${day.id}/${f.id}`, external: false }
+        : { id: f.id, label: f.label, href: f.source.url, external: true },
+    ),
+    buttons: day.content.buttons,
+  };
+}
+
+/**
+ * The security boundary: locked days are mapped from public fields only,
+ * so their private content never enters the response, HTML or JS payload.
+ */
+export function portalDays(cfg: ResolvedConfig, now: Date): PortalDay[] {
+  const pub = publicDays(cfg);
+  return cfg.days.map((d, i) =>
+    isDayOpen(d, now) ? { ...pub[i]!, status: "open", content: openContent(d) } : { ...pub[i]!, status: "locked" },
+  );
+}
+
+/** Next unlock instant after `now`, for scheduling a server re-check in the browser. */
+export function nextUnlockAt(cfg: ResolvedConfig, now: Date): Date | null {
+  const next = cfg.days.find((d) => !isDayOpen(d, now));
+  return next ? next.opensAtDate : null;
+}

@@ -1,0 +1,35 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * E2E runs against the PRODUCTION BUILD (`next start`) — three instances, one per demo profile.
+ * APP_ENV=test enables the x-test-now header so tests can pin server time. Never set APP_ENV=test in a real deployment.
+ */
+const common = {
+  APP_ENV: "test",
+  SHEETS_MODE: "mock",
+  PORTAL_PASSWORD: "e2e-portal-password",
+  SESSION_SECRET: "e2e-session-secret-0123456789-abcdefghijklmnop",
+  MOCK_PAYMENT_WEBHOOK_SECRET: "e2e-mock-webhook-secret",
+};
+const server = (profile: string, port: number) => ({
+  command: `npx next start -p ${port}`,
+  url: `http://localhost:${port}/privacy`,
+  reuseExistingServer: false,
+  timeout: 120_000,
+  env: { ...common, CONFIG_PROFILE: profile },
+});
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: [["list"]],
+  use: { trace: "retain-on-failure", locale: "he-IL", timezoneId: "Asia/Jerusalem" },
+  projects: [
+    { name: "free", testMatch: /free\..*spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3100" } },
+    { name: "paid", testMatch: /paid\..*spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3101" } },
+    { name: "manual", testMatch: /manual\..*spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3102" } },
+  ],
+  webServer: [server("demo-free", 3100), server("demo-paid", 3101), server("demo-manual", 3102)],
+});

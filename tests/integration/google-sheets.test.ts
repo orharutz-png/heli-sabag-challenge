@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { generateKeyPairSync } from "node:crypto";
+import { GoogleSheet } from "@/server/sheets/google";
+import { SHEET_COLUMNS } from "@/server/sheets/types";
+
+const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+
+type Call = { url: string; method: string; body?: string };
+
+/** Fake Google API: records calls; never a real network request. */
+function fakeGoogle(existingTabs: Record<string, string[][]>) {
+  const calls: Call[] = [];
+  const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    calls.push({ url, method, body: typeof init?.body === "string" ? init.body : init?.body ? String(init.body) : undefined });
+    const ok = (j: unknown) => new Response(JSON.stringify(j), { status: 200 });
+    if (url.startsWith("https://oauth2.googleapis.com/token")) return ok({ access_token: "tok", expires_in: 3600 });
+    if (url.includes("?fields=sheets.properties.title")) return ok({ sheets: Object.keys(existingTabs).map((title) => ({ properties: { title } })) });
+    if (url.includes(":batchUpdate") || url.includes(":append") || method === "PUT") return ok({});
+    const tab = Object.keys(existingTabs).find((t) => decodeURIComponent(url).includes(`'${t}'!`));
+    return ok({ values: tab ? existingTabs[tab] : [] });
+  }) as typeof fetch;
+  return { f, calls };
+}
+
+describe("GoogleSheet (REST, mocked network)", () => {
+  it("creates a missing cohort tab with headers, using RAW input", async () => {
+    const { f, calls } = fakeGoogle({ "מחזור 1": [[...SHEET_COLUMNS]] });
+    const s = new GoogleSheet("sheet-id", "svc@example.iam.gserviceaccount.com", privateKey, f);
+    await s.ensureTab("מחזור 2");
+    expect(calls.some((c) => c.url.endsWith(":batchUpdate") && c.body!.includes('"addSheet"') && c.body!.includes("מחזור 2"))).toBe(true);
+    const put = calls.find((c) => c.method === "PUT")!;
+    expect(put.url).toContain("valueInputOption=RAW");
+    expect(JSON.parse(put.body!).values[0]).toEqual([...SHEET_COLUMNS]);
+  });
+
+  it("never deletes or clears anything", async () => {
+    const { f, calls } = fakeGoogle({ T: [[...SHEET_COLUMNS]] });
+    const s = new GoogleSheet("id", "svc@x", privateKey, f);
+    await s.ensureTab("T");
+    await s.append("T", Object.fromEntries(SHEET_COLUMNS.map((c) => [c, "=HYPERLINK(\"x\")"])) as never);
+    const all = calls.map((c) => `${c.url} ${c.body ?? ""}`).join("\n");
+    expect(all).not.toMatch(/deleteSheet|:clear|deleteDimension|deleteRange/);
+    expect(calls.find((c) => c.url.includes(":append"))!.url).toContain("valueInputOption=RAW");
+  });
+
+  it("refuses to write into a tab with unexpected headers", async () => {
+    const { f } = fakeGoogle({ T: [["name", "phone"]] });
+    await expect(new GoogleSheet("id", "svc@x", privateKey, f).ensureTab("T")).rejects.toThrow(/unexpected headers/);
+  });
+
+  it("updates only the payment columns of the matching row", async () => {
+    const { f, calls } = fakeGoogle({ T: [["registration_id"], ["r-1"], ["r-2"]] });
+    await new GoogleSheet("id", "svc@x", privateKey, f).updatePayment("T", "r-2", { payment_status: "paid", transaction_id: "tx", payment_verified_at: "now" });
+    const body = JSON.parse(calls.find((c) => c.url.endsWith("/values:batchUpdate"))!.body!);
+    expect(body.data.map((d: { range: string }) => d.range)).toEqual(["'T'!H3", "'T'!J3:K3"]);
+  });
+});

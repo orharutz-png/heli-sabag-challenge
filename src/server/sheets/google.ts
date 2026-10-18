@@ -1,0 +1,115 @@
+import "server-only";
+import { createSign } from "node:crypto";
+import { SHEET_COLUMNS, SheetError, rowToValues, valuesToRow, type PaymentUpdate, type RegistrationSheet } from "./types";
+
+/**
+ * Google Sheets via the REST API + a service account (no SDK dependency).
+ * Values are written with valueInputOption=RAW so user input is never evaluated as a formula.
+ * Never deletes or clears anything.
+ */
+export class GoogleSheet implements RegistrationSheet {
+  private token: { value: string; exp: number } | null = null;
+
+  constructor(
+    private readonly spreadsheetId: string,
+    private readonly clientEmail: string,
+    private readonly privateKey: string,
+    private readonly fetchImpl: typeof fetch = fetch,
+  ) {}
+
+  private async accessToken(): Promise<string> {
+    const now = Math.floor(Date.now() / 1000);
+    if (this.token && this.token.exp - 60 > now) return this.token.value;
+    const enc = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
+      iss: this.clientEmail,
+      scope: "https://www.googleapis.com/auth/spreadsheets",
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600,
+    })}`;
+    const signature = createSign("RSA-SHA256").update(unsigned).sign(this.privateKey, "base64url");
+    const res = await this.fetchImpl("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${signature}` }),
+    });
+    if (!res.ok) throw new SheetError(`Google auth failed (${res.status})`);
+    const json = (await res.json()) as { access_token: string; expires_in: number };
+    this.token = { value: json.access_token, exp: now + json.expires_in };
+    return json.access_token;
+  }
+
+  private async api<T>(pathAndQuery: string, init: RequestInit = {}): Promise<T> {
+    const res = await this.fetchImpl(`https://sheets.googleapis.com/v4/spreadsheets/${this.spreadsheetId}${pathAndQuery}`, {
+      ...init,
+      headers: { authorization: `Bearer ${await this.accessToken()}`, "content-type": "application/json", ...(init.headers ?? {}) },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new SheetError(`Google Sheets API error ${res.status}`);
+    return (await res.json()) as T;
+  }
+
+  private range(tab: string, a1: string) {
+    return encodeURIComponent(`'${tab.replace(/'/g, "''")}'!${a1}`);
+  }
+
+  async ensureTab(tab: string) {
+    const meta = await this.api<{ sheets: { properties: { title: string } }[] }>("?fields=sheets.properties.title");
+    const exists = meta.sheets.some((s) => s.properties.title === tab);
+    if (!exists) {
+      await this.api(":batchUpdate", { method: "POST", body: JSON.stringify({ requests: [{ addSheet: { properties: { title: tab } } }] }) });
+      await this.api(`/values/${this.range(tab, "A1:L1")}?valueInputOption=RAW`, {
+        method: "PUT",
+        body: JSON.stringify({ values: [[...SHEET_COLUMNS]] }),
+      });
+      return;
+    }
+    const head = await this.api<{ values?: string[][] }>(`/values/${this.range(tab, "A1:L1")}`);
+    const headers = head.values?.[0] ?? [];
+    if (headers.length === 0) {
+      // Empty existing tab: write headers only (nothing to overwrite).
+      await this.api(`/values/${this.range(tab, "A1:L1")}?valueInputOption=RAW`, { method: "PUT", body: JSON.stringify({ values: [[...SHEET_COLUMNS]] }) });
+    } else if (headers.join() !== SHEET_COLUMNS.join()) {
+      throw new SheetError(`Tab "${tab}" exists with unexpected headers — refusing to write`);
+    }
+  }
+
+  private async allRows(tab: string) {
+    const r = await this.api<{ values?: string[][] }>(`/values/${this.range(tab, "A2:L")}`);
+    return (r.values ?? []).map(valuesToRow);
+  }
+
+  async findByEmail(tab: string, email: string) {
+    return (await this.allRows(tab)).find((r) => r.email.toLowerCase() === email.toLowerCase()) ?? null;
+  }
+
+  async findById(tab: string, id: string) {
+    return (await this.allRows(tab)).find((r) => r.registration_id === id) ?? null;
+  }
+
+  async append(tab: string, row: Parameters<RegistrationSheet["append"]>[1]) {
+    await this.api(`/values/${this.range(tab, "A1")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+      method: "POST",
+      body: JSON.stringify({ values: [rowToValues(row)] }),
+    });
+  }
+
+  async updatePayment(tab: string, id: string, u: PaymentUpdate) {
+    const ids = await this.api<{ values?: string[][] }>(`/values/${this.range(tab, "A:A")}`);
+    const idx = (ids.values ?? []).findIndex((v) => v[0] === id);
+    if (idx < 1) throw new SheetError("Registration not found");
+    const rowNum = idx + 1;
+    // Columns H (payment_status), J (transaction_id), K (payment_verified_at)
+    await this.api("/values:batchUpdate", {
+      method: "POST",
+      body: JSON.stringify({
+        valueInputOption: "RAW",
+        data: [
+          { range: `'${tab.replace(/'/g, "''")}'!H${rowNum}`, values: [[u.payment_status]] },
+          { range: `'${tab.replace(/'/g, "''")}'!J${rowNum}:K${rowNum}`, values: [[u.transaction_id, u.payment_verified_at]] },
+        ],
+      }),
+    });
+  }
+}

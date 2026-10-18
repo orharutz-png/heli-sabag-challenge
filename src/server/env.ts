@@ -1,0 +1,51 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * Server-only environment. Read lazily so tests can change process.env.
+ * Secrets live ONLY here (never in client.config.ts, never in the browser).
+ */
+const schema = z.object({
+  APP_ENV: z.enum(["development", "test", "preview", "production"]).default("development"),
+  CONFIG_PROFILE: z.enum(["client", "demo-free", "demo-paid", "demo-manual"]).default("client"),
+  PORTAL_PASSWORD: z.string().optional(),
+  SESSION_SECRET: z.string().optional(),
+  SHEETS_MODE: z.enum(["mock", "google"]).default("mock"),
+  GOOGLE_SHEETS_SPREADSHEET_ID: z.string().optional(),
+  GOOGLE_SERVICE_ACCOUNT_EMAIL: z.string().optional(),
+  GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: z.string().optional(),
+  MOCK_PAYMENT_WEBHOOK_SECRET: z.string().optional(),
+  DATA_DIR: z.string().default(".data"),
+});
+
+export type ServerEnv = z.infer<typeof schema>;
+
+export function env(): ServerEnv {
+  const parsed = schema.safeParse(process.env);
+  if (!parsed.success) {
+    throw new Error("Invalid server environment: " + parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+  }
+  return parsed.data;
+}
+
+export const isProduction = () => env().APP_ENV === "production";
+
+export class SetupBlockedError extends Error {
+  constructor(public readonly component: string, message: string) {
+    super(message);
+    this.name = "SetupBlockedError";
+  }
+}
+
+/** Secret getters: throw a SetupBlockedError (never a silent fallback) when missing or weak. */
+export function portalPassword(): string {
+  const p = env().PORTAL_PASSWORD;
+  if (!p || p.length < 8) throw new SetupBlockedError("portal", "PORTAL_PASSWORD is not set (min 8 characters)");
+  return p;
+}
+
+export function sessionSecret(): string {
+  const s = env().SESSION_SECRET;
+  if (!s || s.length < 32) throw new SetupBlockedError("session", "SESSION_SECRET is not set (min 32 characters)");
+  return s;
+}

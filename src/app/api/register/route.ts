@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { getConfig } from "@/server/config";
+import { getSheet } from "@/server/sheets";
+import { getPaymentAdapter } from "@/server/payments";
+import { register } from "@/server/registration";
+import { nowFromRequest } from "@/server/clock";
+import { createRegistrationReceipt, cookieOptions, REG_COOKIE } from "@/server/session";
+import { clientIp, isSameOrigin, jsonError, logEvent } from "@/server/http";
+import { rateLimit } from "@/server/rate-limit";
+import { SetupBlockedError } from "@/server/env";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request) {
+  if (!isSameOrigin(req)) return jsonError(403, "bad_origin", "הבקשה נדחתה");
+  const rl = rateLimit(`reg:${clientIp(req)}`, 10, 10 * 60_000);
+  if (!rl.ok) return jsonError(429, "rate_limited", "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.", { retryAfterSec: rl.retryAfterSec });
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return jsonError(400, "invalid_json", "הבקשה אינה תקינה");
+  }
+
+  const cfg = getConfig();
+  const now = nowFromRequest(req);
+  try {
+    const sheet = getSheet();
+    const adapter = cfg.registration.mode === "paid" ? getPaymentAdapter(cfg) : null;
+    const result = await register(cfg, body, { sheet, adapter, now, origin: new URL(req.url).origin });
+    if (!result.ok) {
+      logEvent("registration_rejected", { code: result.code });
+      return jsonError(result.status, result.code, result.message, result.fieldErrors ? { fieldErrors: result.fieldErrors } : {});
+    }
+    logEvent("registration_saved", { mode: result.mode, duplicate: result.duplicate });
+    const res = NextResponse.json({ ok: true, redirectUrl: result.redirectUrl }, { headers: { "cache-control": "no-store" } });
+    const receipt = createRegistrationReceipt(result.registrationId, cfg.challenge.cohortId, result.mode, now.getTime());
+    res.cookies.set(REG_COOKIE, receipt.value, cookieOptions(req, receipt.maxAge));
+    return res;
+  } catch (e) {
+    if (e instanceof SetupBlockedError) {
+      logEvent("setup_blocked", { component: e.component });
+      return jsonError(503, "setup_blocked", "ההרשמה אינה זמינה כרגע. נסו שוב מאוחר יותר.");
+    }
+    logEvent("registration_failed", { error: e instanceof Error ? e.name : "unknown" });
+    return jsonError(503, "save_failed", "לא הצלחנו לשמור את ההרשמה. הפרטים לא נשמרו — נסו שוב בעוד רגע.");
+  }
+}

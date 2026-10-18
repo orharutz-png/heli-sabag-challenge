@@ -1,0 +1,66 @@
+export const SHEET_COLUMNS = [
+  "registration_id",
+  "cohort_id",
+  "created_at",
+  "full_name",
+  "phone",
+  "email",
+  "challenge_type",
+  "payment_status",
+  "payment_provider",
+  "transaction_id",
+  "payment_verified_at",
+  "consent_record",
+] as const;
+
+export type PaymentStatus =
+  | "free"
+  | "pending_payment"
+  | "pending_manual_verification"
+  | "paid"
+  | "failed";
+
+export type RegistrationRow = {
+  registration_id: string;
+  cohort_id: string;
+  created_at: string;
+  full_name: string;
+  phone: string;
+  email: string;
+  challenge_type: "free" | "paid";
+  payment_status: PaymentStatus;
+  payment_provider: string;
+  transaction_id: string;
+  payment_verified_at: string;
+  consent_record: string;
+};
+
+export type PaymentUpdate = Pick<RegistrationRow, "payment_status" | "transaction_id" | "payment_verified_at">;
+
+/**
+ * One client = one spreadsheet. One cohort = one tab (worksheet).
+ * Implementations must NEVER delete or clear tabs or rows.
+ */
+export interface RegistrationSheet {
+  /** Create the cohort tab with headers if missing; verify headers if present. */
+  ensureTab(tab: string): Promise<void>;
+  findByEmail(tab: string, email: string): Promise<RegistrationRow | null>;
+  findById(tab: string, registrationId: string): Promise<RegistrationRow | null>;
+  append(tab: string, row: RegistrationRow): Promise<void>;
+  updatePayment(tab: string, registrationId: string, update: PaymentUpdate): Promise<void>;
+}
+
+export class SheetError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SheetError";
+  }
+}
+
+export const rowToValues = (r: RegistrationRow) => SHEET_COLUMNS.map((c) => r[c]);
+
+export function valuesToRow(values: string[]): RegistrationRow {
+  const o: Record<string, string> = {};
+  SHEET_COLUMNS.forEach((c, i) => (o[c] = values[i] ?? ""));
+  return o as RegistrationRow;
+}
