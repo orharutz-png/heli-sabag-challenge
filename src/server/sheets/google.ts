@@ -87,8 +87,8 @@ export class GoogleSheet implements RegistrationSheet {
     return (r.values ?? []).map(valuesToRow);
   }
 
-  async findByEmail(tab: string, email: string) {
-    return (await this.allRows(tab)).find((r) => r.email.toLowerCase() === email.toLowerCase()) ?? null;
+  async findAllByEmail(tab: string, email: string) {
+    return (await this.allRows(tab)).filter((r) => r.email.toLowerCase() === email.toLowerCase());
   }
 
   async findById(tab: string, id: string) {

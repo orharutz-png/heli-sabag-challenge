@@ -18,7 +18,9 @@ export type PaymentStatus =
   | "pending_payment"
   | "pending_manual_verification"
   | "paid"
-  | "failed";
+  | "failed"
+  /** A second row for an email already registered in this cohort (cross-instance race). Kept, never deleted. */
+  | "duplicate";
 
 export type RegistrationRow = {
   registration_id: string;
@@ -44,7 +46,8 @@ export type PaymentUpdate = Pick<RegistrationRow, "payment_status" | "transactio
 export interface RegistrationSheet {
   /** Create the cohort tab with headers if missing; verify headers if present. */
   ensureTab(tab: string): Promise<void>;
-  findByEmail(tab: string, email: string): Promise<RegistrationRow | null>;
+  /** All rows for this email, in sheet order (oldest first). */
+  findAllByEmail(tab: string, email: string): Promise<RegistrationRow[]>;
   findById(tab: string, registrationId: string): Promise<RegistrationRow | null>;
   append(tab: string, row: RegistrationRow): Promise<void>;
   updatePayment(tab: string, registrationId: string, update: PaymentUpdate): Promise<void>;

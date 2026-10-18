@@ -6,6 +6,7 @@ import { registrationInputSchema } from "@/lib/registration-input";
 import type { RegistrationRow, RegistrationSheet } from "./sheets/types";
 import type { PaymentProviderAdapter } from "./payments/types";
 import { withLock } from "./lock";
+import { logEvent } from "./http";
 
 export type RegisterResult =
   | { ok: true; registrationId: string; mode: "free" | "paid" | "manual"; redirectUrl: string; duplicate: boolean }
@@ -25,7 +26,14 @@ const recentKeys = (g.__cfReqKeys ??= new Map());
 export async function register(
   cfg: ResolvedConfig,
   raw: unknown,
-  deps: { sheet: RegistrationSheet; adapter: PaymentProviderAdapter | null; now: Date; origin: string },
+  deps: {
+    sheet: RegistrationSheet;
+    adapter: PaymentProviderAdapter | null;
+    now: Date;
+    origin: string;
+    /** Injected only by tests to simulate separate server instances (no shared memory). */
+    lock?: <T>(key: string, fn: () => Promise<T>) => Promise<T>;
+  },
 ): Promise<RegisterResult> {
   if (!isRegistrationOpen(cfg, deps.now)) {
     return { ok: false, status: 403, code: "registration_closed", message: cfg.landing.registrationClosed.title };
@@ -78,17 +86,18 @@ export async function register(
     consent_record: consentRecord ? `${consentRecord}@${deps.now.toISOString()}` : "",
   };
 
+  const lock = deps.lock ?? withLock;
   if (isPaid) {
-    // Each paid attempt is its own row (unique id) — nothing to dedupe.
+    // Each checkout attempt is its own row with its own id (an attempt can't be hijacked by someone
+    // who only knows the email). An email that already PAID in this cohort cannot start another payment.
+    const previous = await deps.sheet.findAllByEmail(tab, input.email);
+    if (previous.some((r) => r.payment_status === "paid")) {
+      return { ok: false, status: 409, code: "already_paid", message: "כתובת האימייל הזו כבר רשומה ושולמה למחזור הזה. פרטי הגישה נשלחו אליך — אפשר גם לפנות לבעל העסק." };
+    }
     await deps.sheet.append(tab, row);
   } else {
-    // Free: "is this email already registered?" + append must not interleave for the same email.
-    const existing = await withLock(`reg:${tab}:${input.email}`, async () => {
-      const found = await deps.sheet.findByEmail(tab, input.email);
-      if (!found) await deps.sheet.append(tab, row);
-      return found;
-    });
-    if (existing) return { ok: true, registrationId: existing.registration_id, mode, redirectUrl: "/thank-you", duplicate: true };
+    const winner = await lock(`reg:${tab}:${input.email}`, () => saveFreeOnce(deps.sheet, tab, row));
+    if (winner) return { ok: true, registrationId: winner.registration_id, mode, redirectUrl: "/thank-you", duplicate: true };
   }
 
   let redirectUrl = "/thank-you";
@@ -108,4 +117,32 @@ export async function register(
   if (recentKeys.size > 2000) for (const [k, v] of recentKeys) if (v.exp <= nowMs) recentKeys.delete(k);
 
   return { ok: true, registrationId: row.registration_id, mode, redirectUrl, duplicate: false };
+}
+
+/**
+ * Free registration, one row per email per cohort — also across separate serverless instances,
+ * with Google Sheets as the only shared state (no extra database):
+ *   1. already registered? → return the existing registration
+ *   2. append our row
+ *   3. read back all rows for this email: the FIRST one in sheet order wins.
+ * Sheets appends are serialized, so every instance agrees on the same winner. A losing instance marks
+ * its own fresh row "duplicate" (never deletes anything) and returns the winner's registration.
+ * Returns the existing/winning row, or null when our row is the registration.
+ */
+async function saveFreeOnce(sheet: RegistrationSheet, tab: string, row: RegistrationRow): Promise<RegistrationRow | null> {
+  const before = await sheet.findAllByEmail(tab, row.email);
+  const existing = before.find((r) => r.payment_status !== "duplicate");
+  if (existing) return existing;
+
+  await sheet.append(tab, row);
+
+  const after = await sheet.findAllByEmail(tab, row.email);
+  const winner = after.find((r) => r.payment_status !== "duplicate");
+  if (!winner || winner.registration_id === row.registration_id) return null;
+  try {
+    await sheet.updatePayment(tab, row.registration_id, { payment_status: "duplicate", transaction_id: "", payment_verified_at: "" });
+  } catch {
+    logEvent("duplicate_mark_failed");
+  }
+  return winner;
 }

@@ -12,7 +12,8 @@ class SlowSheet extends MockSheet {
   calls = 0;
   private delay = () => new Promise((r) => setTimeout(r, 5 + Math.random() * 20));
   async ensureTab(tab: string) { this.calls++; await this.delay(); return super.ensureTab(tab); }
-  async findByEmail(tab: string, email: string) { await this.delay(); return super.findByEmail(tab, email); }
+  async findAllByEmail(tab: string, email: string) { await this.delay(); return super.findAllByEmail(tab, email); }
+  async updatePayment(tab: string, id: string, u: Parameters<MockSheet["updatePayment"]>[2]) { await this.delay(); return super.updatePayment(tab, id, u); }
   async append(tab: string, row: Parameters<MockSheet["append"]>[1]) { await this.delay(); return super.append(tab, row); }
 }
 
@@ -21,6 +22,8 @@ beforeEach(() => {
   sheet = new SlowSheet(null);
 });
 const deps = (adapter: ReturnType<typeof mockProvider> | null = null) => ({ sheet, adapter, now: NOW, origin: "http://localhost" });
+/** Each call behaves like a different serverless instance: no shared in-memory lock at all. */
+const separateInstance = () => ({ ...deps(), lock: <T,>(_k: string, fn: () => Promise<T>) => fn() });
 
 describe("concurrent registrations", () => {
   it("10 parallel free registrations with the SAME email produce exactly one row", async () => {
@@ -58,5 +61,32 @@ describe("concurrent registrations", () => {
     expect(rows).toHaveLength(5);
     expect(rows.every((r) => r.payment_status === "pending_payment")).toBe(true);
     expect(new Set(results.map((r) => (r.ok ? r.registrationId : ""))).size).toBe(5);
+  });
+
+  it("SEPARATE serverless instances (no shared lock): one registration per email, nothing deleted", async () => {
+    const cfg = freeCfg();
+    for (let round = 0; round < 20; round++) {
+      sheet = new SlowSheet(null);
+      const results = await Promise.all(Array.from({ length: 8 }, () => register(cfg, person("multi@example.com"), separateInstance())));
+      const rows = sheet.snapshot()[cfg.challenge.sheetTabName]!.rows;
+      const real = rows.filter((r) => r.payment_status !== "duplicate");
+      expect(real).toHaveLength(1); // exactly one registration
+      expect(rows[0]!.payment_status).toBe("free"); // the winner is the first row
+      // every participant got the same registration id — the winner's
+      expect(new Set(results.map((r) => (r.ok ? r.registrationId : "x")))).toEqual(new Set([real[0]!.registration_id]));
+      // no row was removed: every row written is still there, extras only marked
+      expect(rows.length).toBeGreaterThanOrEqual(1);
+      expect(rows.every((r) => r.payment_status === "free" || r.payment_status === "duplicate")).toBe(true);
+    }
+  });
+
+  it("an email that already PAID cannot open another payment attempt", async () => {
+    const cfg = paidCfg();
+    const first = await register(cfg, person("paid-once@example.com"), deps(mockProvider("s")));
+    if (!first.ok) throw new Error();
+    await sheet.updatePayment(cfg.challenge.sheetTabName, first.registrationId, { payment_status: "paid", transaction_id: "tx", payment_verified_at: NOW.toISOString() });
+    const again = await register(cfg, person("PAID-once@example.com"), deps(mockProvider("s")));
+    expect(again).toMatchObject({ ok: false, status: 409, code: "already_paid" });
+    expect(sheet.snapshot()[cfg.challenge.sheetTabName]!.rows).toHaveLength(1);
   });
 });

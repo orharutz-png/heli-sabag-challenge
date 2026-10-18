@@ -37,8 +37,8 @@ export class MockSheet implements RegistrationSheet {
     if (!t) throw new SheetError(`Tab "${tab}" missing`);
     return t;
   }
-  async findByEmail(tab: string, email: string) {
-    return this.tab(tab).rows.find((r) => r.email.toLowerCase() === email.toLowerCase()) ?? null;
+  async findAllByEmail(tab: string, email: string) {
+    return this.tab(tab).rows.filter((r) => r.email.toLowerCase() === email.toLowerCase()).map((r) => ({ ...r }));
   }
   async findById(tab: string, id: string) {
     return this.book[tab]?.rows.find((r) => r.registration_id === id) ?? null;
