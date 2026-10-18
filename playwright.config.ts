@@ -30,6 +30,15 @@ export default defineConfig({
     { name: "free", testMatch: /free\..*spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3100" } },
     { name: "paid", testMatch: /paid\..*spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3101" } },
     { name: "manual", testMatch: /manual\..*spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3102" } },
+    { name: "prod-guard", testMatch: /prod\.guard\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3103" } },
   ],
-  webServer: [server("demo-free", 3100), server("demo-paid", 3101), server("demo-manual", 3102)],
+  webServer: [
+    server("demo-free", 3100),
+    server("demo-paid", 3101),
+    server("demo-manual", 3102),
+    {
+      ...server("demo-paid", 3103),
+      env: { ...common, APP_ENV: "production", CONFIG_PROFILE: "demo-paid", PORTAL_PASSWORD: "prod-guard-password" },
+    },
+  ],
 });

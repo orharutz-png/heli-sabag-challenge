@@ -21,3 +21,10 @@ export function rateLimit(key: string, limit: number, windowMs: number, nowMs = 
 export function resetRateLimits() {
   buckets.clear();
 }
+
+/** True when `key` already used up `limit` in its current window (does not count this call). */
+export function isRateLimited(key: string, limit: number, nowMs = Date.now()): { limited: boolean; retryAfterSec: number } {
+  const b = buckets.get(key);
+  if (!b || b.reset <= nowMs) return { limited: false, retryAfterSec: 0 };
+  return { limited: b.n >= limit, retryAfterSec: Math.ceil((b.reset - nowMs) / 1000) };
+}

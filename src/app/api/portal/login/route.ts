@@ -6,16 +6,17 @@ import { portalPassword, SetupBlockedError } from "@/server/env";
 import { safeEqualStrings } from "@/server/signing";
 import { createPortalSession, cookieOptions, PORTAL_COOKIE } from "@/server/session";
 import { clientIp, isSameOrigin, jsonError, logEvent } from "@/server/http";
-import { rateLimit } from "@/server/rate-limit";
+import { isRateLimited, rateLimit } from "@/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return jsonError(403, "bad_origin", "הבקשה נדחתה");
+  // Only FAILED attempts count, so many participants behind one network can still log in.
   const ip = clientIp(req);
-  const short = rateLimit(`login:${ip}`, 5, 60_000);
-  const long = rateLimit(`login-h:${ip}`, 30, 60 * 60_000);
-  if (!short.ok || !long.ok) {
+  const short = isRateLimited(`login:${ip}`, 5);
+  const long = isRateLimited(`login-h:${ip}`, 30);
+  if (short.limited || long.limited) {
     return jsonError(429, "rate_limited", "יותר מדי ניסיונות. נסו שוב מאוחר יותר.", { retryAfterSec: Math.max(short.retryAfterSec, long.retryAfterSec) });
   }
   const cfg = getConfig();
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
   }
   try {
     if (!password || !safeEqualStrings(password, portalPassword())) {
+      rateLimit(`login:${ip}`, 5, 60_000);
+      rateLimit(`login-h:${ip}`, 30, 60 * 60_000);
       logEvent("portal_login_failed");
       return jsonError(401, "wrong_password", "הסיסמה שגויה");
     }

@@ -5,6 +5,7 @@ import { isRegistrationOpen } from "@/lib/schedule";
 import { registrationInputSchema } from "@/lib/registration-input";
 import type { RegistrationRow, RegistrationSheet } from "./sheets/types";
 import type { PaymentProviderAdapter } from "./payments/types";
+import { withLock } from "./lock";
 
 export type RegisterResult =
   | { ok: true; registrationId: string; mode: "free" | "paid" | "manual"; redirectUrl: string; duplicate: boolean }
@@ -52,17 +53,11 @@ export async function register(
   }
 
   const tab = cfg.challenge.sheetTabName;
-  await deps.sheet.ensureTab(tab);
+  await withLock(`tab:${tab}`, () => deps.sheet.ensureTab(tab));
 
   const isPaid = cfg.registration.mode === "paid";
   const mode: "free" | "paid" | "manual" = !isPaid ? "free" : deps.adapter?.automatic ? "paid" : "manual";
 
-  if (!isPaid) {
-    const existing = await deps.sheet.findByEmail(tab, input.email);
-    if (existing) {
-      return { ok: true, registrationId: existing.registration_id, mode, redirectUrl: "/thank-you", duplicate: true };
-    }
-  }
 
   const consentRecord = cfg.registration.consents
     .map((c) => `${c.id}=${input.consents[c.id] === true ? "yes" : "no"}`)
@@ -83,7 +78,18 @@ export async function register(
     consent_record: consentRecord ? `${consentRecord}@${deps.now.toISOString()}` : "",
   };
 
-  await deps.sheet.append(tab, row);
+  if (isPaid) {
+    // Each paid attempt is its own row (unique id) — nothing to dedupe.
+    await deps.sheet.append(tab, row);
+  } else {
+    // Free: "is this email already registered?" + append must not interleave for the same email.
+    const existing = await withLock(`reg:${tab}:${input.email}`, async () => {
+      const found = await deps.sheet.findByEmail(tab, input.email);
+      if (!found) await deps.sheet.append(tab, row);
+      return found;
+    });
+    if (existing) return { ok: true, registrationId: existing.registration_id, mode, redirectUrl: "/thank-you", duplicate: true };
+  }
 
   let redirectUrl = "/thank-you";
   if (isPaid) {

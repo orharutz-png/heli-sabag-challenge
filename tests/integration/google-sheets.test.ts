@@ -45,6 +45,30 @@ describe("GoogleSheet (REST, mocked network)", () => {
     expect(calls.find((c) => c.url.includes(":append"))!.url).toContain("valueInputOption=RAW");
   });
 
+  it("tolerates another instance creating the same tab at the same moment", async () => {
+    let metaCalls = 0;
+    const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const ok = (j: unknown) => new Response(JSON.stringify(j), { status: 200 });
+      if (url.startsWith("https://oauth2")) return ok({ access_token: "t", expires_in: 3600 });
+      if (url.includes("?fields=sheets.properties.title")) return ok({ sheets: metaCalls++ === 0 ? [] : [{ properties: { title: "T" } }] });
+      if (url.endsWith(":batchUpdate")) return new Response('{"error":"already exists"}', { status: 400 });
+      if (init?.method === "PUT") return ok({});
+      return ok({ values: [[...SHEET_COLUMNS]] });
+    }) as typeof fetch;
+    await expect(new GoogleSheet("id", "svc@x", privateKey, f).ensureTab("T")).resolves.toBeUndefined();
+  });
+
+  it("still fails loudly when tab creation fails for a real reason", async () => {
+    const f = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith("https://oauth2")) return new Response(JSON.stringify({ access_token: "t", expires_in: 3600 }));
+      if (url.includes("?fields=sheets.properties.title")) return new Response(JSON.stringify({ sheets: [] }));
+      return new Response("{}", { status: 403 });
+    }) as typeof fetch;
+    await expect(new GoogleSheet("id", "svc@x", privateKey, f).ensureTab("T")).rejects.toThrow(/403/);
+  });
+
   it("refuses to write into a tab with unexpected headers", async () => {
     const { f } = fakeGoogle({ T: [["name", "phone"]] });
     await expect(new GoogleSheet("id", "svc@x", privateKey, f).ensureTab("T")).rejects.toThrow(/unexpected headers/);

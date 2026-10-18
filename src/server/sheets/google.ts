@@ -9,6 +9,8 @@ import { SHEET_COLUMNS, SheetError, rowToValues, valuesToRow, type PaymentUpdate
  */
 export class GoogleSheet implements RegistrationSheet {
   private token: { value: string; exp: number } | null = null;
+  /** Tabs already verified by this instance (saves API calls). */
+  private readyTabs = new Set<string>();
 
   constructor(
     private readonly spreadsheetId: string,
@@ -54,16 +56,20 @@ export class GoogleSheet implements RegistrationSheet {
     return encodeURIComponent(`'${tab.replace(/'/g, "''")}'!${a1}`);
   }
 
-  async ensureTab(tab: string) {
+  private async tabExists(tab: string) {
     const meta = await this.api<{ sheets: { properties: { title: string } }[] }>("?fields=sheets.properties.title");
-    const exists = meta.sheets.some((s) => s.properties.title === tab);
-    if (!exists) {
-      await this.api(":batchUpdate", { method: "POST", body: JSON.stringify({ requests: [{ addSheet: { properties: { title: tab } } }] }) });
-      await this.api(`/values/${this.range(tab, "A1:L1")}?valueInputOption=RAW`, {
-        method: "PUT",
-        body: JSON.stringify({ values: [[...SHEET_COLUMNS]] }),
-      });
-      return;
+    return meta.sheets.some((s) => s.properties.title === tab);
+  }
+
+  async ensureTab(tab: string) {
+    if (this.readyTabs.has(tab)) return;
+    if (!(await this.tabExists(tab))) {
+      try {
+        await this.api(":batchUpdate", { method: "POST", body: JSON.stringify({ requests: [{ addSheet: { properties: { title: tab } } }] }) });
+      } catch (e) {
+        // Another instance may have created it a moment ago — that's fine, anything else is an error.
+        if (!(await this.tabExists(tab))) throw e;
+      }
     }
     const head = await this.api<{ values?: string[][] }>(`/values/${this.range(tab, "A1:L1")}`);
     const headers = head.values?.[0] ?? [];
@@ -73,6 +79,7 @@ export class GoogleSheet implements RegistrationSheet {
     } else if (headers.join() !== SHEET_COLUMNS.join()) {
       throw new SheetError(`Tab "${tab}" exists with unexpected headers — refusing to write`);
     }
+    this.readyTabs.add(tab);
   }
 
   private async allRows(tab: string) {

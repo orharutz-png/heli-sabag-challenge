@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "validate:config": "tsx scripts/validate-config.ts",
     "check:readiness": "tsx scripts/check-readiness.ts",
-    "verify": "npm run lint && npm run typecheck && npm run test && npm run build"
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "check:sheets": "tsx --conditions=react-server scripts/check-sheets.ts"
   },
   "dependencies": {
     "next": "^16.4.2",

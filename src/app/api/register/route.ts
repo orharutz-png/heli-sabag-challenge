@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return jsonError(403, "bad_origin", "הבקשה נדחתה");
-  const rl = rateLimit(`reg:${clientIp(req)}`, 10, 10 * 60_000);
+  const rl = rateLimit(`reg:${clientIp(req)}`, 30, 10 * 60_000);
   if (!rl.ok) return jsonError(429, "rate_limited", "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.", { retryAfterSec: rl.retryAfterSec });
 
   let body: unknown;

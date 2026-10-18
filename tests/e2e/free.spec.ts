@@ -142,4 +142,46 @@ test.describe("free challenge", () => {
     expect(codes.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
     expect(codes.at(-1)).toBe(429);
   });
+
+  test("correct logins are never rate limited (many participants behind one network)", async ({ request }) => {
+    const ip = { "x-forwarded-for": "203.0.113.88" };
+    for (let i = 0; i < 12; i++) expect((await request.post("/api/portal/login", { data: { password: PASSWORD }, headers: ip })).status()).toBe(200);
+  });
+});
+
+test.describe("locked content — direct access", () => {
+  test("files, API and portal HTML reveal day content only from the unlock minute", async ({ page, request }) => {
+    await request.post("/api/portal/login", { data: { password: PASSWORD }, headers: { "x-test-now": NOW } });
+    const file = (iso: string) => request.get("/api/portal/files/day-1/workbook", { headers: { "x-test-now": iso } });
+    expect((await file(at("2026-10-14T19:59:00+03:00"))).status()).toBe(404);
+    expect((await file(at("2026-10-14T20:00:00+03:00"))).status()).toBe(200);
+
+    // guessed / unknown ids and external files are never served by the file route
+    expect((await request.get("/api/portal/files/day-3/checklist", { headers: { "x-test-now": NOW } })).status()).toBe(404);
+    expect((await request.get("/api/portal/files/day-9/x", { headers: { "x-test-now": NOW } })).status()).toBe(404);
+    expect((await request.get("/api/portal/files/day-1/..%2F..%2F.env", { headers: { "x-test-now": NOW } })).status()).toBe(404);
+
+    // portal page HTML (what the browser actually receives)
+    await page.context().addCookies(await request.storageState().then((s) => s.cookies));
+    await pinTime(page, at("2026-10-19T19:59:00+03:00"));
+    await page.goto("/portal");
+    await expect(page.getByTestId("day-day-3")).toHaveAttribute("data-status", "locked");
+    expect(await page.content()).not.toContain("SECRET-DAY3-TASK");
+    await pinTime(page, at("2026-10-19T20:00:00+03:00"));
+    await page.reload();
+    await expect(page.getByTestId("day-day-3")).toHaveAttribute("data-status", "open");
+    expect(await page.content()).toContain("SECRET-DAY3-TASK");
+  });
+
+  test("parallel registrations through the real server all succeed", async ({ request }) => {
+    const res = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        request.post("/api/register", {
+          headers: { "x-test-now": NOW, "x-forwarded-for": `192.0.2.${i + 1}` },
+          data: { fullName: "מקביל", phone: "0501234567", email: i < 6 ? "dup-e2e@example.com" : `uniq${i}@example.com`, consents: { terms: true } },
+        }),
+      ),
+    );
+    expect(res.map((r) => r.status())).toEqual(Array(12).fill(200));
+  });
 });
