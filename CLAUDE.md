@@ -24,12 +24,16 @@ Create a reusable, production-oriented code template for one independent challen
 ## Copy and branding
 - Preserve user-approved text verbatim unless explicitly asked to edit.
 - Draft missing sections only, using supplied facts. No invented results, testimonials or guarantees.
-- Reuse the fixed tested layout; only branding, content, timing and integrations differ.
+- Reuse the tested shared pages (thank-you, portal, legal) and platform; the landing page is custom per client in `client/landing/`.
 - Every new client must have its own project/deployment, secrets and Sheet.
 
-## Template v1 (stable base)
+## Template v1 (stable base) — shared platform + client layer (v1.1+)
 - The base is `challenge-factory-template` at its latest v1.x tag. A new client is ALWAYS cloned from it — never from `challenge-pilot`, another client's repo or a local copy.
-- In a client repo, change only `client.config.ts`, `public/<clientId>/` and `private-files/<clientId>/`. Anything else is a template change: make it in the template repo, test it, tag a new version.
+- The template is shared INFRASTRUCTURE, not a fixed landing page. Every client gets its own landing page: unique copy, section structure, visual design, layout and conversion strategy, built in the client layer.
+- In a client repo, change only: `client.config.ts`, `client/**` (the landing page in `client/landing/`, optional `client/theme.css`), `public/<clientId>/` and `private-files/<clientId>/`. Check with `npm run check:scope`.
+- Shared and versioned centrally (never edited in a client repo): registration, Sheets, thank-you, portal, unlocks, sessions, exercises/progress, analytics, legal pages, security. A missing reusable capability = template change: make it here, test it, tag a new version.
+- Client landing rules: import the template only via `@/platform` / `@/platform/client` (lint-enforced); render `<Registration />` once; all CTAs → `#register`; pass `tests/e2e/client.contract.spec.ts`. See `client/README.md`.
+- Do not force a client's content into another client's page structure or the default layout. The default `client/landing` is only a fallback/demo.
 - Each client gets its own private repo, Vercel project, fresh secrets (portal password, session secret), Google service account and Sheet.
 
 ## Operational rules

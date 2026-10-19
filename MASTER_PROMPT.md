@@ -1,12 +1,12 @@
 # פרומפט אב ל-Claude Code - מפעל האתגרים
 
-> **התשתית בנויה ויציבה: תבנית v1.0.0.** מעכשיו לא בונים קוד. כל לקוח = שכפול של התבנית + `client.config.ts` + נכסים + סודות. ההפעלה הרגילה: שאלון לקוח + חומרים + הפרומפט הזה.
+> **התשתית בנויה ויציבה: v1.1.0.** כל לקוח = שכפול של התבנית + `client.config.ts` + **דף נחיתה ייחודי בשכבת הלקוח `client/`** + נכסים + סודות. התשתית המשותפת (הרשמה, דף תודה, פורטל, תרגילים, אינטגרציות ואבטחה) לא נבנית מחדש. ההפעלה הרגילה: שאלון לקוח + חומרים + הפרומפט הזה.
 
 ## מקור קבוע (אסור לשנות)
 
 ```text
 TEMPLATE_REPO    = github.com/orharutz-png/challenge-factory-template
-TEMPLATE_VERSION = v1.0.0   (git tag; תמיד הגרסה המתויגת האחרונה v1.x, לא ענף עבודה)
+TEMPLATE_VERSION = v1.1.0   (git tag; תמיד הגרסה המתויגת האחרונה v1.x, לא ענף עבודה)
 ```
 
 - לקוח חדש מתחיל **תמיד** משכפול של `TEMPLATE_REPO` בתג `TEMPLATE_VERSION`.
@@ -103,14 +103,16 @@ TARGET_DEPLOYMENT = CLIENT_ACCOUNT | OPERATOR_ACCOUNT | NOT_YET_DECIDED
 - `client.config.ts` (תוכן מלא של הלקוח, `meta.isDemo: false`)
 - `public/<clientId>/` (לוגו ותמונות)
 - `private-files/<clientId>/` (קבצים להורדה מהפורטל)
+- `client/` — שכבת הלקוח: `client/landing/` (דף הנחיתה הייחודי, CSS Modules, רכיבים וקופי משלו) ו-`client/theme.css`
 
 כל שינוי בקובץ אחר הוא שינוי תבנית, ואסור במסגרת לקוח. אם נראה שחסרה יכולת, מדווחים בשורה אחת ולא מפתחים.
 
 1. **קליטה:** קרא את השאלון ואת כל החומרים. מפה כל תשובה לשדה ב-config לפי ההפניות בשאלון. שמור קופי מאושר מילה במילה. קופי חסר מנוסח כטיוטה (`copyStatus: "draft_pending_approval"`), בלי עובדות, תוצאות, המלצות או הבטחות שלא סופקו.
 2. **שאלות:** הצג סיכום קצר של מה שנקלט. שאל בבת אחת רק על פרטי **חובה** חסרים. פרטי "חובה לפני פרסום" שחסרים לא עוצרים את ה-Preview — הם נרשמים כחסרים בדוח.
 3. **מאגר:** `git clone --branch <TEMPLATE_VERSION> <TEMPLATE_REPO> <clientId>-challenge`. צור מאגר GitHub **פרטי** חדש בשם `<clientId>-challenge`, הגדר אותו כ-`origin`, ודחוף את `main` ואת ענף `preview`. רשום ב-commit הראשון את גרסת התבנית.
-4. **תוכן:** כתוב את `client.config.ts` על בסיס `config/demos/demo-free.config.ts` (או `demo-manual` לאתגר בתשלום). הוסף נכסים לתיקיות הלקוח. לא נוגעים בקובצי הדמו.
-5. **בדיקות מקומיות:** `npm ci`, `npm run validate:config`, `npm run verify`, `npm run test:e2e`. הכל חייב לעבור. מה שנכשל — מתקנים ב-config, לא בקוד.
+4. **תוכן:** כתוב את `client.config.ts` על בסיס `config/demos/demo-free.config.ts` (או `demo-manual` לאתגר בתשלום). תוכן פורטל אינטראקטיבי: `days[].content.blocks` (ראו `demo-blocks`). הוסף נכסים לתיקיות הלקוח. לא נוגעים בקובצי הדמו.
+4א. **דף נחיתה ייחודי:** בנה את `client/landing/` לפי הבריף השיווקי של הלקוח — מבנה מקטעים, קופי, עיצוב, פריסה ואסטרטגיית המרה משלו. לא מכניסים את התוכן לפריסת ברירת המחדל או למבנה של לקוח אחר. חוזה: `client/README.md` (ייבוא רק מ-`@/platform`, `<Registration />` פעם אחת, כל CTA ל-`#register`, אין תאריכים כש-`datesConfirmed: false`).
+5. **בדיקות מקומיות:** `npm ci`, `npm run validate:config`, `npm run verify`, `npm run test:e2e` (כולל חוזה שכבת הלקוח), `npm run check:scope`. הכל חייב לעבור. מה שנכשל — מתקנים ב-config או בשכבת הלקוח, לא בקוד המשותף.
 6. **Google (DEPLOY.md, צ'קליסט שלב 2):** גיליון חדש ללקוח ו-Service Account חדש ללקוח (`sheets-<clientId>`) בלי Roles, עם שיתוף הגיליון אליו כ-Editor בלבד. יצירת המפתח והזנתו ל-Vercel מבוצעות על ידי המפעיל.
 7. **Vercel (DEPLOY.md, שלבים 3–6):** פרויקט חדש בחשבון שנבחר. לפני הייבוא: Deployment Protection = All Deployments. הפריסה הראשונה ללא משתני סביבה ועם נתוני דמו. משתני סביבה בסביבת **Preview בלבד**. סיסמת פורטל, `SESSION_SECRET` ומפתח Google — **חדשים לכל לקוח**, ומוזנים על ידי המפעיל.
 8. **Preview ובדיקה מקצה לקצה:** דחיפה לענף `preview`. אחר כך הרשמה אמיתית לבדיקה, וידוא השורה בלשונית המחזור, ניסיון הרשמה כפולה, דף התודה, כניסה לפורטל וחסימת ימים נעולים. בסוף בודקים מבחוץ שכל כתובת מפנה לדף ההתחברות של Vercel.

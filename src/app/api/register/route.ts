@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     }
     logEvent("registration_saved", { mode: result.mode, duplicate: result.duplicate });
     const res = NextResponse.json({ ok: true, redirectUrl: result.redirectUrl }, { headers: { "cache-control": "no-store" } });
-    const receipt = createRegistrationReceipt(result.registrationId, cfg.challenge.cohortId, result.mode, now.getTime());
+    const receipt = createRegistrationReceipt(result.registrationId, cfg.challenge.cohortId, result.mode, now.getTime(), result.existing === true);
     res.cookies.set(REG_COOKIE, receipt.value, cookieOptions(req, receipt.maxAge));
     return res;
   } catch (e) {

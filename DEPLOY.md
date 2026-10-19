@@ -15,7 +15,7 @@
 - **שינוי הגנה** הוא הגדרת אבטחה, ולכן בעל החשבון מבצע אותו בעצמו.
 
 ## צ'קליסט הקמה ללקוח חדש (נבדק בפיילוט הראשון)
-1. **GitHub:** משכפלים **רק** את מאגר התבנית `challenge-factory-template`, בתג הגרסה האחרונה (`git clone --branch v1.0.0 …`). לא משכפלים את הפיילוט ולא אתר של לקוח אחר. יוצרים מאגר פרטי חדש `<clientId>-challenge` ודוחפים אליו את `main` ואת `preview`. את אפליקציית Vercel ל-GitHub מתקינים עם **Only select repositories** ומוסיפים רק את מאגר הלקוח.
+1. **GitHub:** משכפלים **רק** את מאגר התבנית `challenge-factory-template`, בתג הגרסה האחרונה (`git clone --branch v1.1.0 …`). לא משכפלים את הפיילוט ולא אתר של לקוח אחר. יוצרים מאגר פרטי חדש `<clientId>-challenge` ודוחפים אליו את `main` ואת `preview`. את אפליקציית Vercel ל-GitHub מתקינים עם **Only select repositories** ומוסיפים רק את מאגר הלקוח.
 2. **Google:** הפרויקט `challenge-sites` משותף למפעיל. **לכל לקוח** יוצרים:
    - Service Account חדש בשם `sheets-<clientId>`, **בלי Roles**, עם מפתח JSON משלו.
    - גיליון חדש, ששותף עם כתובת ה-Service Account הזה בלבד, בהרשאת Editor.

@@ -17,7 +17,8 @@ export type PublicDay = {
   index: number;
   title: string;
   shortDescription: string;
-  opensAt: string; // ISO UTC
+  /** ISO UTC, or null when schedule.datesConfirmed is false (placeholder dates are never published). */
+  opensAt: string | null;
 };
 
 /** Unlocked payload — built ONLY for days that are already open. */
@@ -27,7 +28,12 @@ export type OpenDayContent = {
   tasks: string[];
   files: { id: string; label: string; href: string; external: boolean }[];
   buttons: { label: string; href: string }[];
+  /** v1.1 ordered layout incl. exercises (private: only for open days). */
+  blocks?: DayBlock[];
 };
+
+export type DayBlock = NonNullable<ResolvedDay["content"]["blocks"]>[number];
+export type Exercise = Extract<DayBlock, { kind: "exercise" }>["exercise"];
 
 export type PortalDay = PublicDay & ({ status: "locked" } | { status: "open"; content: OpenDayContent });
 
@@ -37,7 +43,7 @@ export function publicDays(cfg: ResolvedConfig): PublicDay[] {
     index: d.index,
     title: d.title,
     shortDescription: d.shortDescription,
-    opensAt: d.opensAtDate.toISOString(),
+    opensAt: cfg.schedule.datesConfirmed ? d.opensAtDate.toISOString() : null,
   }));
 }
 
@@ -52,6 +58,7 @@ function openContent(day: ResolvedDay): OpenDayContent {
         : { id: f.id, label: f.label, href: f.source.url, external: true },
     ),
     buttons: day.content.buttons,
+    ...(day.content.blocks ? { blocks: day.content.blocks } : {}),
   };
 }
 

@@ -31,6 +31,9 @@ export default defineConfig({
     { name: "paid", testMatch: /paid\..*spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3101" } },
     { name: "manual", testMatch: /manual\..*spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3102" } },
     { name: "prod-guard", testMatch: /prod\.guard\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3103" } },
+    { name: "blocks", testMatch: /blocks\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3104" } },
+    /** The client layer contract: this repo's own landing + client.config.ts. */
+    { name: "client-contract", testMatch: /client\.contract\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3105" } },
   ],
   webServer: [
     server("demo-free", 3100),
@@ -40,5 +43,8 @@ export default defineConfig({
       ...server("demo-paid", 3103),
       env: { ...common, APP_ENV: "production", CONFIG_PROFILE: "demo-paid", PORTAL_PASSWORD: "prod-guard-password" },
     },
+    server("demo-blocks", 3104),
+    // Contract runs on real time (APP_ENV=preview disables x-test-now) against the client profile.
+    { ...server("client", 3105), env: { ...common, APP_ENV: "preview", CONFIG_PROFILE: "client" } },
   ],
 });

@@ -131,3 +131,17 @@ describe("paid registration", () => {
     expect(sheet.snapshot()[cfg.challenge.sheetTabName]!.rows[0]!.payment_status).toBe("pending_manual_verification");
   });
 });
+
+describe("v1.1: existing registration flag", () => {
+  it("is false for a new registration and a double submit, true when the email already existed", async () => {
+    const cfg = freeCfg();
+    const first = await register(cfg, { ...valid, requestKey: "k-first-0001" }, deps(sheet));
+    expect(first).toMatchObject({ ok: true, duplicate: false });
+    expect(first.ok && first.existing).toBeFalsy();
+    const doubleClick = await register(cfg, { ...valid, requestKey: "k-first-0001" }, deps(sheet));
+    expect(doubleClick).toMatchObject({ ok: true, duplicate: true, existing: false });
+    const again = await register(cfg, { ...valid, requestKey: "k-second-0002" }, deps(sheet));
+    expect(again).toMatchObject({ ok: true, duplicate: true, existing: true });
+    expect(sheet.snapshot()[cfg.challenge.sheetTabName]!.rows).toHaveLength(1);
+  });
+});

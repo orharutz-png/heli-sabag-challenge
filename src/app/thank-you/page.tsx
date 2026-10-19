@@ -32,13 +32,16 @@ function Access({ cfg }: { cfg: ResolvedConfig }) {
     if (!(e instanceof SetupBlockedError)) throw e;
   }
   const T = cfg.thankYou;
-  return (
-    <div className="access" data-testid="access-details">
-      {cfg.whatsapp.groupUrl ? (
-        <a className="btn btn-whatsapp btn-block" href={cfg.whatsapp.groupUrl} target="_blank" rel="noopener noreferrer">{T.whatsappLabel}</a>
-      ) : (
-        <div className="alert alert-error">קישור קבוצת ה-WhatsApp ממתין להגדרה</div>
-      )}
+  const whatsapp = cfg.whatsapp.groupUrl ? (
+    <a className="btn btn-whatsapp btn-block" href={cfg.whatsapp.groupUrl} target="_blank" rel="noopener noreferrer">{T.whatsappLabel}</a>
+  ) : T.whatsappPendingText ? (
+    // Neutral "coming soon" state: no inactive button presented as active.
+    <div className="alert alert-info" role="note" data-testid="whatsapp-pending">{T.whatsappPendingText}</div>
+  ) : (
+    <div className="alert alert-error">קישור קבוצת ה-WhatsApp ממתין להגדרה</div>
+  );
+  const portal = (
+    <>
       <Link className="btn btn-primary btn-block" href="/portal">{T.portalLabel}</Link>
       {password ? (
         <div className="secret">
@@ -51,6 +54,37 @@ function Access({ cfg }: { cfg: ResolvedConfig }) {
       ) : (
         <div className="alert alert-error">סיסמת הפורטל ממתינה להגדרה</div>
       )}
+    </>
+  );
+
+  // v1.0 layout when no step copy is configured.
+  if (!T.whatsappText && !T.portalText && !T.nextStep) {
+    return (
+      <div className="access" data-testid="access-details">
+        {whatsapp}
+        {portal}
+      </div>
+    );
+  }
+  return (
+    <div className="access" data-testid="access-details">
+      <ol className="ty-steps">
+        <li className="ty-step">
+          {T.whatsappText && <p>{T.whatsappText}</p>}
+          {whatsapp}
+        </li>
+        <li className="ty-step">
+          {T.portalText && <p>{T.portalText}</p>}
+          {portal}
+        </li>
+        {T.nextStep && (
+          <li className="ty-step">
+            <h2 className="ty-step-title">{T.nextStep.title}</h2>
+            <p>{T.nextStep.text}</p>
+          </li>
+        )}
+      </ol>
+      {T.signoff && <p className="ty-signoff">{T.signoff}</p>}
     </div>
   );
 }
@@ -76,10 +110,13 @@ export default async function ThankYouPage() {
   }
 
   if (receipt.m === "free") {
+    const existing = receipt.x === 1 && !!T.alreadyRegisteredText;
     return (
-      <Status icon="✓" title={T.title} text={T.text}>
+      <Status icon="✓" title={T.title} text={existing ? undefined : T.text}>
+        {existing && <p className="lead" data-testid="already-registered">{T.alreadyRegisteredText}</p>}
         <Access cfg={cfg} />
-        <TrackEvent name="registration" id={receipt.rid} />
+        {/* A repeat registration is not a new conversion. */}
+        {receipt.x !== 1 && <TrackEvent name="registration" id={receipt.rid} />}
       </Status>
     );
   }

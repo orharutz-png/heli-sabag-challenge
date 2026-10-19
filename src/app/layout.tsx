@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
 import "./globals.css";
+import "../../client/theme.css";
 import { getConfig } from "@/server/config";
 import { env } from "@/server/env";
 import { Analytics } from "@/components/Analytics";

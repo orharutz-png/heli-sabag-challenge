@@ -158,3 +158,45 @@ details p { color: var(--c-muted); }
   .form-card { padding: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---- v1.1 platform additions ---- */
+.alert-info { background: var(--primary-soft); color: var(--c-text); font-weight: 500; }
+.btn-sm { min-height: 40px; padding: 8px 16px; font-size: 0.95rem; }
+.btn-link { background: none; color: var(--c-muted); text-decoration: underline; padding-inline: 8px; }
+
+/* Thank-you steps */
+.ty-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: ty; text-align: start; }
+.ty-step { counter-increment: ty; position: relative; display: grid; gap: 12px; background: var(--c-surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 20px 20px 20px; padding-inline-start: 64px; }
+.ty-step::before { content: counter(ty); position: absolute; inset-inline-start: 18px; top: 18px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--primary-soft); color: var(--c-primary); }
+.ty-step p { margin: 0; }
+.ty-step-title { font-size: 1.1rem; margin: 0; }
+.ty-signoff { font-weight: 700; margin-top: 18px; }
+
+/* Day blocks */
+.day-text p:last-child { margin-bottom: 0; }
+.day-text.tone-note { background: var(--c-bg); border-radius: var(--radius-sm); padding: 14px 16px; }
+.day-text.tone-quote { border-inline-start: 4px solid var(--c-secondary); padding-inline-start: 16px; }
+.day-text.tone-teaser { background: var(--primary-soft); border-radius: var(--radius-sm); padding: 14px 16px; font-weight: 600; }
+.video-placeholder { aspect-ratio: 16 / 9; border-radius: var(--radius-sm); border: 1.5px dashed var(--border); background: var(--c-bg); display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; padding: 16px; color: var(--c-muted); }
+.video-placeholder strong { color: var(--c-text); }
+.video-placeholder-icon { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--c-surface); color: var(--c-primary); box-shadow: var(--shadow); font-size: 1.1rem; }
+
+/* Exercises */
+.exercise { border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px; display: grid; gap: 12px; }
+.exercise h3 { margin: 0; }
+.exercise > p { margin: 0; }
+.ex-notice { font-size: 0.88rem; color: var(--c-muted); background: var(--c-bg); border-radius: var(--radius-sm); padding: 10px 12px; margin: 0; }
+.ex-fields { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.ex-fields .field { margin-bottom: 10px; }
+.ex-fields textarea { font: inherit; padding: 10px 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--c-bg); color: var(--c-text); width: 100%; resize: vertical; min-height: 84px; }
+.ex-fields textarea:focus { border-color: var(--c-primary); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-primary) 22%, transparent); }
+.ex-preview { background: var(--primary-soft); border-radius: var(--radius-sm); padding: 14px 16px; }
+.ex-preview h4 { margin: 0 0 6px; font-size: 1rem; }
+.ex-preview p { margin: 0; white-space: pre-line; }
+.ex-checklist { list-style: none; padding: 0; margin: 0; }
+.ex-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* Sticky mobile CTA (platform StickyCta) */
+.sticky-cta { position: fixed; inset-inline: 12px; bottom: 12px; z-index: 15; transform: translateY(140%); transition: transform 0.2s ease; }
+.sticky-cta[data-visible="true"] { transform: none; }
+@media (min-width: 760px) { .sticky-cta { display: none; } }

@@ -1,11 +1,12 @@
-# Challenge Factory — תבנית אתר אתגר (v1.0.0)
+# Challenge Factory — תשתית אתרי אתגר (v1.1.0)
 
 אתר עצמאי ופשוט לאתגר דיגיטלי: **נחיתה + הרשמה → דף תודה → פורטל ימים מתוזמן**. לקוח אחד = פרויקט אחד = `client.config.ts` אחד.
 
 ## לקוח חדש
 **שאלון (`CLIENT_INTAKE.md`) + חומרים + פרומפט קבוע (`MASTER_PROMPT.md` → `CREATE_CLIENT_SITE`) = אתר מוכן לבדיקה.**
 - תמיד משכפלים את המאגר הזה, בתג הגרסה האחרונה. לא משכפלים את הפיילוט ולא אתר של לקוח אחר.
-- בלקוח משנים רק את `client.config.ts`, `public/<clientId>/` ו-`private-files/<clientId>/`.
+- בלקוח משנים רק את `client.config.ts`, שכבת הלקוח `client/` (דף נחיתה ייחודי + `theme.css`), `public/<clientId>/` ו-`private-files/<clientId>/`. בדיקה: `npm run check:scope`.
+- **לכל לקוח דף נחיתה משלו** — מבנה, קופי, עיצוב ואסטרטגיית המרה. התשתית (הרשמה, Sheets, דף תודה, פורטל, תרגילים, אבטחה) משותפת ומגורסת כאן. פירוט: `client/README.md`.
 - לכל לקוח: מאגר, פרויקט Vercel, סודות, Service Account וגיליון נפרדים.
 - שינויים בקוד נעשים רק כאן, ואחריהם מתייגים גרסה חדשה (ראו `CHANGELOG.md`).
 
@@ -15,7 +16,7 @@ cp .env.example .env.local   # ממלאים ערכי פיתוח
 npm run dev                  # http://localhost:3000
 ```
 
-פרופילים מוכנים: `CONFIG_PROFILE=demo-free | demo-paid | demo-manual`.
+פרופילים מוכנים: `CONFIG_PROFILE=demo-free | demo-paid | demo-manual | demo-blocks`.
 
 | פקודה | מה עושה |
 |---|---|
@@ -23,6 +24,7 @@ npm run dev                  # http://localhost:3000
 | `npm run verify` | lint, typecheck, בדיקות יחידה ואינטגרציה, build |
 | `npm run test:e2e` | Playwright מול build אמיתי, שלושה פרופילים (דורש `npm run build` קודם) |
 | `npm run check:readiness` | מה חוסם עלייה לפרודקשן עבור ה-config והסביבה הנוכחיים |
+| `npm run check:scope` | במאגר לקוח: מוודא ששונו רק קבצים מותרים מאז תג התבנית |
 
 - הוראות הקמה: `SETUP.md`
 - פריסה ומסירה: `DEPLOY.md`
@@ -32,7 +34,10 @@ npm run dev                  # http://localhost:3000
 
 ## מבנה
 ```
-client.config.ts            ← הקובץ היחיד שמשתנה בין לקוחות
+client.config.ts            ← תוכן, תזמון, פורטל והגדרות הלקוח
+client/landing/             ← שכבת הלקוח: דף הנחיתה הייחודי (ברירת מחדל = הפריסה הסטנדרטית)
+client/theme.css            ← שכבת הלקוח: נגיעות מיתוג לעמודים המשותפים
+src/platform/               ← ה-API היחיד ששכבת הלקוח רשאית לייבא
 config/demos/               ← נתוני דמו (חינם / mock / ידני)
 private-files/              ← קבצים מוגנים (מוגשים רק דרך השרת אחרי פתיחה)
 src/config/                 ← סכימת Zod + המרת זמנים ו-embed

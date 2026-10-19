@@ -54,3 +54,12 @@ describe("registration receipt", () => {
     expect(hasPortalSession(r.value, "c1", NOW)).toBe(false);
   });
 });
+
+describe("v1.1 registration receipt", () => {
+  it("carries the signed existing flag only when set", () => {
+    const plain = createRegistrationReceipt("rid-1", "c1", "free", NOW);
+    expect(readRegistrationReceipt(plain.value, "c1", NOW)?.x).toBeUndefined();
+    const existing = createRegistrationReceipt("rid-1", "c1", "free", NOW, true);
+    expect(readRegistrationReceipt(existing.value, "c1", NOW)?.x).toBe(1);
+  });
+});

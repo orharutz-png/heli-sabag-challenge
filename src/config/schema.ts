@@ -47,12 +47,46 @@ const fileSource = z.discriminatedUnion("type", [
   z.object({ type: z.literal("external"), url: httpsUrl }),
 ]);
 
+/** v1.1: interactive exercises. Answers are saved ONLY in the participant's browser (localStorage), never on the server. */
+const exerciseBase = { id: slug, title: nonEmpty, intro: z.array(z.string()).default([]) };
+const exercisePrompt = z.object({ id: slug, label: nonEmpty, hint: z.string().optional() });
+const exercise = z.discriminatedUnion("type", [
+  /** Free-text answers, one textarea per question. */
+  z.object({ type: z.literal("questions"), ...exerciseBase, questions: z.array(exercisePrompt).min(1) }),
+  /** Ordered fields joined into a live preview (e.g. hook → problem → solution → CTA). */
+  z.object({ type: z.literal("script"), ...exerciseBase, fields: z.array(exercisePrompt).min(1), previewTitle: nonEmpty }),
+  /** Checkboxes. */
+  z.object({ type: z.literal("checklist"), ...exerciseBase, items: z.array(z.object({ id: slug, label: nonEmpty })).min(1) }),
+]);
+
+/** v1.1: ordered day layout. When omitted, the v1.0 order is used (intro → videos → tasks → files → buttons). */
+const dayBlock = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("text"),
+    title: z.string().optional(),
+    paragraphs: z.array(z.string()).min(1),
+    /** "note" = soft box, "quote" = objection/answer style, "teaser" = tomorrow line */
+    tone: z.enum(["default", "note", "quote", "teaser"]).default("default"),
+  }),
+  z.object({
+    kind: z.literal("videos"),
+    /** Shown when content.videos is empty (e.g. embed not verified yet). */
+    placeholder: z.object({ title: nonEmpty, text: z.string() }).optional(),
+  }),
+  z.object({ kind: z.literal("exercise"), exercise }),
+  z.object({ kind: z.literal("tasks"), title: z.string().optional() }),
+  z.object({ kind: z.literal("files"), title: z.string().optional() }),
+  z.object({ kind: z.literal("buttons") }),
+]);
+
 const dayContent = z.object({
   intro: z.array(z.string()).default([]),
   videos: z.array(z.object({ title: z.string().optional(), url: z.string() })).default([]),
   tasks: z.array(z.string()).default([]),
   files: z.array(z.object({ id: slug, label: nonEmpty, source: fileSource })).default([]),
   buttons: z.array(z.object({ label: nonEmpty, href: internalOrHttpsHref })).default([]),
+  /** v1.1 optional ordered layout (see dayBlock). */
+  blocks: z.array(dayBlock).optional(),
 });
 
 const day = z.object({
@@ -142,6 +176,23 @@ export const clientConfigSchema = z
         title: nonEmpty,
         note: z.string().optional(),
         submitLabel: nonEmpty,
+        /** v1.1 optional field copy and messages. */
+        fields: z
+          .object({
+            fullName: z.object({ label: z.string().optional(), placeholder: z.string().optional() }).optional(),
+            phone: z.object({ label: z.string().optional(), placeholder: z.string().optional() }).optional(),
+            email: z.object({ label: z.string().optional(), placeholder: z.string().optional() }).optional(),
+          })
+          .optional(),
+        messages: z
+          .object({
+            submitting: z.string().optional(),
+            success: z.string().optional(),
+            genericError: z.string().optional(),
+            phoneInvalid: z.string().optional(),
+            emailInvalid: z.string().optional(),
+          })
+          .optional(),
       }),
       registrationClosed: z.object({ title: nonEmpty, text: z.string() }),
     }),
@@ -161,6 +212,11 @@ export const clientConfigSchema = z
         .default([]),
     }),
     schedule: z.object({
+      /**
+       * v1.1: false = dates are placeholders not yet approved by the client. Unlocks are still enforced
+       * by opensAt on the server, but no concrete date/time is shown anywhere public. Production blocker.
+       */
+      datesConfirmed: z.boolean().default(true),
       registrationClosesAt: localDateTime,
       /** null = portal never closes. */
       portalClosesAt: localDateTime.nullable(),
@@ -178,6 +234,15 @@ export const clientConfigSchema = z
       manualPendingText: z.string(),
       paymentFailedTitle: nonEmpty,
       paymentFailedText: z.string(),
+      /** v1.1 optional copy. */
+      whatsappText: z.string().optional(),
+      /** Shown instead of the setup error while whatsapp.groupUrl is null. */
+      whatsappPendingText: z.string().optional(),
+      portalText: z.string().optional(),
+      nextStep: z.object({ title: nonEmpty, text: z.string() }).optional(),
+      signoff: z.string().optional(),
+      /** Shown when the email was already registered in this cohort. */
+      alreadyRegisteredText: z.string().optional(),
     }),
     whatsapp: z.object({
       /** null = not provided yet (production blocker). */
@@ -192,6 +257,12 @@ export const clientConfigSchema = z
       loginTitle: nonEmpty,
       loginText: z.string().optional(),
       closed: z.object({ title: nonEmpty, text: z.string() }),
+      /** v1.1: shown above every interactive exercise. Must state that answers stay on this device only. */
+      localSaveNotice: z
+        .string()
+        .default(
+          "התשובות נשמרות רק בדפדפן הזה, במכשיר הזה. הן לא נשלחות לשרת ואף אחד אחר לא רואה אותן — אבל הן גם לא יופיעו במכשיר או בדפדפן אחר, ויימחקו אם ינוקו נתוני הגלישה. במחשב משותף, מי שמשתמש באותו דפדפן יוכל לראות אותן. מומלץ להוריד עותק.",
+        ),
     }),
     analytics: z.object({
       ga4MeasurementId: z.string().regex(/^G-[A-Z0-9]+$/).nullable().default(null),
@@ -224,6 +295,26 @@ export const clientConfigSchema = z
     cfg.days.forEach((d, i) => {
       if (ids.has(d.id)) ctx.addIssue({ code: "custom", path: ["days", i, "id"], message: `Duplicate day id "${d.id}"` });
       ids.add(d.id);
+      const blocks = d.content.blocks;
+      if (blocks) {
+        const kinds = new Set(blocks.map((b) => b.kind));
+        const need: [keyof typeof d.content, string][] = [["videos", "videos"], ["tasks", "tasks"], ["files", "files"], ["buttons", "buttons"]];
+        for (const [field, kind] of need) {
+          const v = d.content[field];
+          if (Array.isArray(v) && v.length > 0 && !kinds.has(kind as never)) {
+            ctx.addIssue({ code: "custom", path: ["days", i, "content", "blocks"], message: `content.${field} is set but blocks has no "${kind}" block, so it would never be shown` });
+          }
+        }
+        if (d.content.intro.length > 0) {
+          ctx.addIssue({ code: "custom", path: ["days", i, "content", "intro"], message: "With blocks, put intro paragraphs in a text block instead" });
+        }
+        const exIds = new Set<string>();
+        blocks.forEach((b, j) => {
+          if (b.kind !== "exercise") return;
+          if (exIds.has(b.exercise.id)) ctx.addIssue({ code: "custom", path: ["days", i, "content", "blocks", j], message: `Duplicate exercise id "${b.exercise.id}"` });
+          exIds.add(b.exercise.id);
+        });
+      }
       const fileIds = new Set<string>();
       d.content.files.forEach((f, j) => {
         if (fileIds.has(f.id)) ctx.addIssue({ code: "custom", path: ["days", i, "content", "files", j, "id"], message: `Duplicate file id "${f.id}"` });

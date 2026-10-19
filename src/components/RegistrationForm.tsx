@@ -3,13 +3,22 @@
 import { useState } from "react";
 
 type Consent = { id: string; label: string; required: boolean; link?: { label: string; href: string } };
-type Props = { submitLabel: string; consents: Consent[]; note?: string };
+type FieldCopy = { label?: string; placeholder?: string };
+type Messages = { submitting?: string; success?: string; genericError?: string; phoneInvalid?: string; emailInvalid?: string };
+type Props = {
+  submitLabel: string;
+  consents: Consent[];
+  note?: string;
+  fields?: { fullName?: FieldCopy; phone?: FieldCopy; email?: FieldCopy };
+  messages?: Messages;
+};
 
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 
-export function RegistrationForm({ submitLabel, consents, note }: Props) {
+export function RegistrationForm({ submitLabel, consents, note, fields = {}, messages = {} }: Props) {
   const [requestKey] = useState(newKey);
   const [busy, setBusy] = useState(false);
+  const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -36,13 +45,20 @@ export function RegistrationForm({ submitLabel, consents, note }: Props) {
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; redirectUrl?: string; message?: string; fieldErrors?: Record<string, string> };
       if (res.ok && data.ok && data.redirectUrl) {
-        window.location.assign(data.redirectUrl);
+        // Success is shown only AFTER the server confirmed the registration was saved.
+        if (messages.success) {
+          setSuccess(true);
+          setTimeout(() => window.location.assign(data.redirectUrl!), 700);
+        } else window.location.assign(data.redirectUrl);
         return;
       }
-      setFieldErrors(data.fieldErrors ?? {});
-      setError(data.message ?? "משהו השתבש. הפרטים לא נשמרו, נסו שוב.");
+      const fe = { ...(data.fieldErrors ?? {}) };
+      if (fe.phone && messages.phoneInvalid) fe.phone = messages.phoneInvalid;
+      if (fe.email && messages.emailInvalid) fe.email = messages.emailInvalid;
+      setFieldErrors(fe);
+      setError(res.status >= 500 && messages.genericError ? messages.genericError : (data.message ?? "משהו השתבש. הפרטים לא נשמרו, נסו שוב."));
     } catch {
-      setError("החיבור איטי או נותק. הפרטים לא נשמרו — נסו שוב.");
+      setError(messages.genericError ?? "החיבור איטי או נותק. הפרטים לא נשמרו — נסו שוב.");
     }
     setBusy(false);
   }
@@ -55,19 +71,24 @@ export function RegistrationForm({ submitLabel, consents, note }: Props) {
           {error}
         </div>
       )}
+      {success && (
+        <div className="alert alert-ok" role="status" data-testid="registration-success">
+          {messages.success}
+        </div>
+      )}
       <div className="field">
-        <label htmlFor="fullName">שם מלא</label>
-        <input id="fullName" name="fullName" autoComplete="name" required minLength={2} maxLength={80} aria-invalid={!!fe("fullName")} aria-describedby={fe("fullName") ? "fullName-err" : undefined} />
+        <label htmlFor="fullName">{fields.fullName?.label ?? "שם מלא"}</label>
+        <input id="fullName" name="fullName" placeholder={fields.fullName?.placeholder} autoComplete="name" required minLength={2} maxLength={80} aria-invalid={!!fe("fullName")} aria-describedby={fe("fullName") ? "fullName-err" : undefined} />
         {fe("fullName") && <span id="fullName-err" className="err">{fe("fullName")}</span>}
       </div>
       <div className="field">
-        <label htmlFor="phone">טלפון</label>
-        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required aria-invalid={!!fe("phone")} aria-describedby={fe("phone") ? "phone-err" : undefined} />
+        <label htmlFor="phone">{fields.phone?.label ?? "טלפון"}</label>
+        <input id="phone" name="phone" placeholder={fields.phone?.placeholder} type="tel" inputMode="tel" autoComplete="tel" required aria-invalid={!!fe("phone")} aria-describedby={fe("phone") ? "phone-err" : undefined} />
         {fe("phone") && <span id="phone-err" className="err">{fe("phone")}</span>}
       </div>
       <div className="field">
-        <label htmlFor="email">אימייל</label>
-        <input id="email" name="email" type="email" inputMode="email" autoComplete="email" required aria-invalid={!!fe("email")} aria-describedby={fe("email") ? "email-err" : undefined} />
+        <label htmlFor="email">{fields.email?.label ?? "אימייל"}</label>
+        <input id="email" name="email" placeholder={fields.email?.placeholder} type="email" inputMode="email" autoComplete="email" required aria-invalid={!!fe("email")} aria-describedby={fe("email") ? "email-err" : undefined} />
         {fe("email") && <span id="email-err" className="err">{fe("email")}</span>}
       </div>
       <div className="hp" aria-hidden="true">
@@ -92,8 +113,8 @@ export function RegistrationForm({ submitLabel, consents, note }: Props) {
           {fe(`consent_${c.id}`) && <span className="err">{fe(`consent_${c.id}`)}</span>}
         </div>
       ))}
-      <button type="submit" className="btn btn-primary btn-block" disabled={busy} aria-busy={busy}>
-        {busy ? "שומר…" : submitLabel}
+      <button type="submit" className="btn btn-primary btn-block" disabled={busy || success} aria-busy={busy}>
+        {busy && !success ? (messages.submitting ?? "שומר…") : submitLabel}
       </button>
       {note && <p className="form-note" style={{ marginTop: 12 }}>{note}</p>}
     </form>

@@ -1,0 +1,5 @@
+/*
+ * CLIENT LAYER — optional global theme overrides for the shared pages (thank-you, portal, legal).
+ * Loaded after the template's globals.css. Brand colors/fonts normally come from client.config.ts;
+ * use this file only for extra touches. Landing-specific styles belong in client/landing/*.module.css.
+ */

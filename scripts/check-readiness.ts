@@ -7,9 +7,10 @@ import clientConfig from "../client.config";
 import demoFree from "../config/demos/demo-free.config";
 import demoPaid from "../config/demos/demo-paid.config";
 import demoManual from "../config/demos/demo-manual.config";
+import demoBlocks from "../config/demos/demo-blocks.config";
 import { resolveConfig, ConfigError } from "../src/config/resolve";
 
-const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual } as const;
+const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks } as const;
 const profile = (process.env.CONFIG_PROFILE ?? "client") as keyof typeof profiles;
 const e = process.env;
 const blockers: string[] = [];
@@ -30,6 +31,7 @@ for (const [name, doc] of [["Privacy policy", cfg.legal.privacy], ["Terms of use
   if (doc.status === "missing" || doc.status === "draft_pending_approval") blockers.push(`${name}: ${doc.status}`);
 }
 if (!cfg.whatsapp.groupUrl) blockers.push("WhatsApp group link missing");
+if (!cfg.schedule.datesConfirmed) blockers.push("Challenge dates not confirmed (schedule.datesConfirmed = false; opensAt values are placeholders)");
 if (e.APP_ENV !== "production") blockers.push(`APP_ENV is "${e.APP_ENV ?? "development"}" (must be production)`);
 if (!e.PORTAL_PASSWORD || e.PORTAL_PASSWORD.length < 8) blockers.push("PORTAL_PASSWORD missing or shorter than 8");
 if (!e.SESSION_SECRET || e.SESSION_SECRET.length < 32) blockers.push("SESSION_SECRET missing or shorter than 32");

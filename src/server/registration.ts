@@ -9,11 +9,20 @@ import { withLock } from "./lock";
 import { logEvent } from "./http";
 
 export type RegisterResult =
-  | { ok: true; registrationId: string; mode: "free" | "paid" | "manual"; redirectUrl: string; duplicate: boolean }
+  | {
+      ok: true;
+      registrationId: string;
+      mode: "free" | "paid" | "manual";
+      redirectUrl: string;
+      /** true for any repeat (double submit OR existing email). */
+      duplicate: boolean;
+      /** v1.1: true only when this email already had a registration in the cohort. */
+      existing?: boolean;
+    }
   | { ok: false; status: number; code: string; message: string; fieldErrors?: Record<string, string> };
 
 const g = globalThis as unknown as { __cfReqKeys?: Map<string, { rid: string; exp: number; redirectUrl: string; mode: "free" | "paid" | "manual" }> };
-const recentKeys = (g.__cfReqKeys ??= new Map());
+const recentKeys = (g.__cfReqKeys ??= new Map()) as Map<string, { rid: string; exp: number; redirectUrl: string; mode: "free" | "paid" | "manual"; existing?: boolean }>;
 
 /**
  * Registration flow (all checks server-side):
@@ -57,7 +66,7 @@ export async function register(
   const nowMs = deps.now.getTime();
   if (input.requestKey) {
     const hit = recentKeys.get(input.requestKey);
-    if (hit && hit.exp > nowMs) return { ok: true, registrationId: hit.rid, mode: hit.mode, redirectUrl: hit.redirectUrl, duplicate: true };
+    if (hit && hit.exp > nowMs) return { ok: true, registrationId: hit.rid, mode: hit.mode, redirectUrl: hit.redirectUrl, duplicate: true, existing: hit.existing ?? false };
   }
 
   const tab = cfg.challenge.sheetTabName;
@@ -97,7 +106,10 @@ export async function register(
     await deps.sheet.append(tab, row);
   } else {
     const winner = await lock(`reg:${tab}:${input.email}`, () => saveFreeOnce(deps.sheet, tab, row));
-    if (winner) return { ok: true, registrationId: winner.registration_id, mode, redirectUrl: "/thank-you", duplicate: true };
+    if (winner) {
+      if (input.requestKey) recentKeys.set(input.requestKey, { rid: winner.registration_id, mode, redirectUrl: "/thank-you", exp: nowMs + 10 * 60_000, existing: true });
+      return { ok: true, registrationId: winner.registration_id, mode, redirectUrl: "/thank-you", duplicate: true, existing: true };
+    }
   }
 
   let redirectUrl = "/thank-you";
