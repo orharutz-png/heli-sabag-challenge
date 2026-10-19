@@ -1,6 +1,13 @@
-# Challenge Factory — תבנית אתר אתגר
+# Challenge Factory — תבנית אתר אתגר (v1.0.0)
 
 אתר עצמאי ופשוט לאתגר דיגיטלי: **נחיתה + הרשמה → דף תודה → פורטל ימים מתוזמן**. לקוח אחד = פרויקט אחד = `client.config.ts` אחד.
+
+## לקוח חדש
+**שאלון (`CLIENT_INTAKE.md`) + חומרים + פרומפט קבוע (`MASTER_PROMPT.md` → `CREATE_CLIENT_SITE`) = אתר מוכן לבדיקה.**
+- תמיד משכפלים את המאגר הזה, בתג הגרסה האחרונה. לא משכפלים את הפיילוט ולא אתר של לקוח אחר.
+- בלקוח משנים רק את `client.config.ts`, `public/<clientId>/` ו-`private-files/<clientId>/`.
+- לכל לקוח: מאגר, פרויקט Vercel, סודות, Service Account וגיליון נפרדים.
+- שינויים בקוד נעשים רק כאן, ואחריהם מתייגים גרסה חדשה (ראו `CHANGELOG.md`).
 
 ```bash
 npm install

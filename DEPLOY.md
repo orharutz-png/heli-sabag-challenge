@@ -15,13 +15,17 @@
 - **שינוי הגנה** הוא הגדרת אבטחה, ולכן בעל החשבון מבצע אותו בעצמו.
 
 ## צ'קליסט הקמה ללקוח חדש (נבדק בפיילוט הראשון)
-1. **GitHub:** מאגר פרטי חדש ללקוח, ודחיפת הקוד אליו (ענפים `main` ו-`preview`). את אפליקציית Vercel ל-GitHub מתקינים עם **Only select repositories**, רק על מאגר הלקוח.
-2. **Google:** פעם אחת למפעיל, פרויקט `challenge-sites` עם Service Account בשם `sheets-writer`, **בלי Roles**, ומפתח JSON. לכל לקוח: גיליון חדש, ושיתוף שלו עם כתובת ה-Service Account בהרשאת Editor בלבד.
+1. **GitHub:** משכפלים **רק** את מאגר התבנית `challenge-factory-template`, בתג הגרסה האחרונה (`git clone --branch v1.0.0 …`). לא משכפלים את הפיילוט ולא אתר של לקוח אחר. יוצרים מאגר פרטי חדש `<clientId>-challenge` ודוחפים אליו את `main` ואת `preview`. את אפליקציית Vercel ל-GitHub מתקינים עם **Only select repositories** ומוסיפים רק את מאגר הלקוח.
+2. **Google:** הפרויקט `challenge-sites` משותף למפעיל. **לכל לקוח** יוצרים:
+   - Service Account חדש בשם `sheets-<clientId>`, **בלי Roles**, עם מפתח JSON משלו.
+   - גיליון חדש, ששותף עם כתובת ה-Service Account הזה בלבד, בהרשאת Editor.
+   
+   כך מפתח שדלף או בוטל משפיע על לקוח אחד בלבד.
 3. **Vercel, לפני הייבוא:** ב-Team Settings → Deployment Protection → Settings מפעילים Vercel Authentication במצב **All Deployments** ולוחצים **Save**. אחרי ריענון מוודאים שההגדרה נשמרה.
 4. **ייבוא המאגר:** הפריסה הראשונה תמיד Production, ולכן מבצעים אותה **בלי משתני סביבה** ועם נתוני דמו בלבד. מבחוץ מוודאים שכל כתובת מחזירה הפניה (302) לדף ההתחברות של Vercel.
 5. **משתני סביבה, בסביבת Preview בלבד:**
    - Config (לא סודי): `APP_ENV=preview`, `CONFIG_PROFILE`, `SHEETS_MODE=google`, `GOOGLE_SHEETS_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`.
-   - Secret: `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `PORTAL_PASSWORD`, `SESSION_SECRET`.
+   - Secret: `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `PORTAL_PASSWORD`, `SESSION_SECRET`. **ערכים חדשים לכל לקוח**: לא מעתיקים מהפיילוט או מלקוח אחר. במפתח Google אפשר להדביק את כל תוכן קובץ ה-JSON.
    - **מלכודת:** בטופס ההוספה ברירת המחדל היא **Production**. מבטלים אותה ומסמנים רק Preview. אחר כך בודקים ברשימה שבעמודת הסביבה מופיע Preview בכל השורות.
    - שינוי סביבה של משתנה Secret קיים: Edit → Environments, בלי לגעת בשדה הערך. הערך נשמר.
 6. **פריסת Preview:** דוחפים commit לענף `preview`. **לא** לוחצים "Redeploy" בהודעה שקופצת אחרי שינוי משתנים, כי הוא פורס Production.

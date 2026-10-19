@@ -27,6 +27,11 @@ Create a reusable, production-oriented code template for one independent challen
 - Reuse the fixed tested layout; only branding, content, timing and integrations differ.
 - Every new client must have its own project/deployment, secrets and Sheet.
 
+## Template v1 (stable base)
+- The base is `challenge-factory-template` at its latest v1.x tag. A new client is ALWAYS cloned from it — never from `challenge-pilot`, another client's repo or a local copy.
+- In a client repo, change only `client.config.ts`, `public/<clientId>/` and `private-files/<clientId>/`. Anything else is a template change: make it in the template repo, test it, tag a new version.
+- Each client gets its own private repo, Vercel project, fresh secrets (portal password, session secret), Google service account and Sheet.
+
 ## Operational rules
 - Read MASTER_PROMPT.md, TECH_SPEC.md and QA_CHECKLIST.md before significant changes.
 - Do not ask repetitive questions. Ask only about critical missing inputs that prevent the requested action.

@@ -20,7 +20,7 @@
 עמודים: `/` (נחיתה + טופס, מתחלף אוטומטית ל"הרשמה נסגרה"), `/thank-you`, `/portal` (כולל מצב "הפורטל נסגר"), `/privacy`, `/terms`.
 
 ## 2. לקוח חדש — רצף עבודה
-1. משכפלים את המאגר לפרויקט חדש של הלקוח.
+1. משכפלים את **מאגר התבנית** (`challenge-factory-template`, תג הגרסה האחרונה) למאגר פרטי חדש של הלקוח. לא משכפלים את הפיילוט ולא אתר של לקוח אחר. הסדר המלא נמצא ב-`MASTER_PROMPT.md`, פעולת CREATE_CLIENT_SITE.
 2. ממלאים את `client.config.ts` לפי `CLIENT_INTAKE.md`. נקודת פתיחה נוחה: העתקת `config/demos/demo-free.config.ts`.
    - `meta.isDemo: false`
    - `copyStatus: "client_approved"` רק אחרי אישור הלקוח.
@@ -37,19 +37,19 @@
 - `APP_ENV=production` בפרודקשן. **אסור** `APP_ENV=test` בכל פריסה אמיתית, כי הוא מאפשר לבדיקות לקבוע את שעון השרת.
 
 ## 4. Google Sheets (גיליון נפרד לכל לקוח)
-**פעם אחת למפעיל (אפשר לשתף בין לקוחות):**
+**פעם אחת למפעיל:**
 1. נכנסים ל-[console.cloud.google.com](https://console.cloud.google.com) ויוצרים פרויקט חדש, למשל `challenge-sites`.
 2. APIs & Services → Library → מחפשים **Google Sheets API** → Enable.
-3. IAM & Admin → Service Accounts → Create service account, בשם למשל `sheets-writer`. אין צורך לתת תפקידים (Roles).
-4. נכנסים ל-Service Account → Keys → Add key → Create new key → **JSON**. הקובץ יורד למחשב. שומרים אותו במקום פרטי, **לא** בתיקיית הפרויקט ולא ב-Git. אם הארגון חוסם יצירת מפתחות (`iam.disableServiceAccountKeyCreation`), מנהל הארגון ב-Google צריך לאשר חריגה לפרויקט.
 
-**לכל לקוח:**
-5. יוצרים Google Sheet חדש בשם הלקוח → Share → מוסיפים את כתובת ה-Service Account (מופיעה ב-JSON בשדה `client_email`) בהרשאת **Editor**.
+**לכל לקוח (Service Account, מפתח וגיליון נפרדים):**
+3. IAM & Admin → Service Accounts → Create service account, בשם `sheets-<clientId>`. אין צורך לתת תפקידים (Roles).
+4. נכנסים ל-Service Account → Keys → Add key → Create new key → **JSON**. הקובץ יורד למחשב. שומרים אותו במקום פרטי, **לא** בתיקיית הפרויקט ולא ב-Git. אם הארגון חוסם יצירת מפתחות (`iam.disableServiceAccountKeyCreation`), מנהל הארגון ב-Google צריך לאשר חריגה לפרויקט.
+5. יוצרים Google Sheet חדש בשם הלקוח → Share → מוסיפים את כתובת ה-Service Account **של הלקוח הזה** (מופיעה ב-JSON בשדה `client_email`) בהרשאת **Editor**.
 6. מגדירים משתני סביבה (ב-Vercel, ובמחשב המקומי בקובץ `.env.local` שלא נכנס ל-Git):
    - `SHEETS_MODE=google`
    - `GOOGLE_SHEETS_SPREADSHEET_ID`: החלק שבין `/d/` ל-`/edit` בכתובת הגיליון
    - `GOOGLE_SERVICE_ACCOUNT_EMAIL`: השדה `client_email` מה-JSON
-   - `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`: השדה `private_key` מה-JSON, כולל השורות BEGIN ו-END
+   - `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`: כל תוכן קובץ ה-JSON (הדרך הפשוטה), או רק השדה `private_key` כולל השורות BEGIN ו-END
 7. לשונית המחזור נוצרת אוטומטית בהרשמה הראשונה, לפי `challenge.sheetTabName`, עם כותרות העמודות. אם כבר קיימת לשונית באותו שם עם כותרות אחרות, המערכת מסרבת לכתוב. **הקוד לעולם לא מוחק ולא מנקה לשוניות או שורות.**
 8. **בדיקת חיבור (דקה אחת, מהמחשב):** `npm run check:sheets`. הפקודה קוראת את `.env.local` אוטומטית. הסקריפט כותב ללשונית נפרדת בשם `בדיקת-חיבור` ולא נוגע בלשוניות המחזורים.
 9. **בדיקה מקצה לקצה:** הרשמת בדיקה ב-Preview, ואז לוודא שהשורה הגיעה ללשונית של המחזור.
