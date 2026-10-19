@@ -8,6 +8,7 @@ import { createRegistrationReceipt, cookieOptions, REG_COOKIE } from "@/server/s
 import { clientIp, isSameOrigin, jsonError, logEvent } from "@/server/http";
 import { rateLimit } from "@/server/rate-limit";
 import { SetupBlockedError } from "@/server/env";
+import { SheetError } from "@/server/sheets/types";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,8 @@ export async function POST(req: Request) {
       logEvent("setup_blocked", { component: e.component });
       return jsonError(503, "setup_blocked", "ההרשמה אינה זמינה כרגע. נסו שוב מאוחר יותר.");
     }
-    logEvent("registration_failed", { error: e instanceof Error ? e.name : "unknown" });
+    // SheetError messages carry only non-secret, non-personal diagnostics (HTTP status, config problem).
+    logEvent("registration_failed", { error: e instanceof Error ? e.name : "unknown", reason: e instanceof SheetError ? e.message : undefined });
     return jsonError(503, "save_failed", "לא הצלחנו לשמור את ההרשמה. הפרטים לא נשמרו — נסו שוב בעוד רגע.");
   }
 }

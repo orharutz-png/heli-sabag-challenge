@@ -36,7 +36,11 @@ export class GoogleSheet implements RegistrationSheet {
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${signature}` }),
     });
-    if (!res.ok) throw new SheetError(`Google auth failed (${res.status})`);
+    if (!res.ok) {
+      // Google's error code (e.g. invalid_grant) is not secret and tells the operator what to fix.
+      const code = await res.json().then((j: { error?: unknown }) => (typeof j.error === "string" ? j.error : ""), () => "");
+      throw new SheetError(`Google auth failed (${res.status}${code ? ` ${code}` : ""})`);
+    }
     const json = (await res.json()) as { access_token: string; expires_in: number };
     this.token = { value: json.access_token, exp: now + json.expires_in };
     return json.access_token;
@@ -48,7 +52,10 @@ export class GoogleSheet implements RegistrationSheet {
       headers: { authorization: `Bearer ${await this.accessToken()}`, "content-type": "application/json", ...(init.headers ?? {}) },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) throw new SheetError(`Google Sheets API error ${res.status}`);
+    if (!res.ok) {
+      const status = await res.json().then((j: { error?: { status?: unknown } }) => (typeof j.error?.status === "string" ? j.error.status : ""), () => "");
+      throw new SheetError(`Google Sheets API error ${res.status}${status ? ` ${status}` : ""}`);
+    }
     return (await res.json()) as T;
   }
 

@@ -4,6 +4,7 @@ import { env, SetupBlockedError } from "../env";
 import { MockSheet } from "./mock";
 import { GoogleSheet } from "./google";
 import type { RegistrationSheet } from "./types";
+import { normalizePrivateKey } from "./private-key";
 
 const g = globalThis as unknown as { __cfSheet?: { key: string; sheet: RegistrationSheet } };
 
@@ -16,7 +17,7 @@ export function getSheet(): RegistrationSheet {
     if (!e.GOOGLE_SHEETS_SPREADSHEET_ID || !e.GOOGLE_SERVICE_ACCOUNT_EMAIL || !e.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY) {
       throw new SetupBlockedError("sheets", "Google Sheets credentials are not configured");
     }
-    sheet = new GoogleSheet(e.GOOGLE_SHEETS_SPREADSHEET_ID, e.GOOGLE_SERVICE_ACCOUNT_EMAIL, e.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY.replace(/\\n/g, "\n"));
+    sheet = new GoogleSheet(e.GOOGLE_SHEETS_SPREADSHEET_ID, e.GOOGLE_SERVICE_ACCOUNT_EMAIL, normalizePrivateKey(e.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY));
   } else {
     if (e.APP_ENV === "production") throw new SetupBlockedError("sheets", "Mock sheet cannot be used in production");
     sheet = new MockSheet(e.APP_ENV === "test" ? null : path.join(e.DATA_DIR, `mock-sheet.${e.CONFIG_PROFILE}.json`));
