@@ -5,7 +5,7 @@ sessions, analytics, exercises, security) is shared platform code, versioned in 
 
 | Path | Purpose |
 |---|---|
-| `client/landing/index.tsx` | The landing page. Default = the standard layout. A client may replace it entirely: own sections, copy, design, conversion strategy. |
+| `client/landing/index.tsx` | The landing page (`CONFIG_PROFILE=client`). Template default re-exports the platform `DefaultLanding`. A client replaces it entirely: own sections, copy, design, conversion strategy. Demo profiles always render `DefaultLanding`, so platform tests never depend on a client design. |
 | `client/landing/*.module.css` | Scoped styles for the landing (CSS Modules). |
 | `client/landing/*` | Any extra components/copy files the landing needs. |
 | `client/theme.css` | Optional global touches for the shared pages. |

@@ -33,11 +33,12 @@ if (!existsSync(landingEntry)) {
   const src = walk("client/landing").filter((f) => /\.(tsx?|css)$/.test(f)).map((f) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1")).join("\n");
   const entry = readFileSync(landingEntry, "utf8");
   const problems: string[] = [];
-  if (!/export\s+default\s/.test(entry)) problems.push("index.tsx must have a default export");
-  if ((src.match(/<Registration[\s/>]/g) ?? []).length !== 1) problems.push("render <Registration /> exactly once");
+  if (!/export\s+default\s/.test(entry) && !/\bas\s+default\b/.test(entry)) problems.push("index.tsx must have a default export");
+  const usesDefault = /export\s*\{\s*DefaultLanding\s+as\s+default\s*\}/.test(entry);
+  if (!usesDefault && (src.match(/<Registration[\s/>]/g) ?? []).length !== 1) problems.push("render <Registration /> exactly once");
   if (problems.length) {
     failed = true;
     console.error(`✗ client layer: ${problems.join("; ")}`);
-  } else console.log("✓ client layer: landing entry + single <Registration />");
+  } else console.log(`✓ client layer: ${usesDefault ? "default landing" : "custom landing + single <Registration />"}`);
 }
 process.exit(failed ? 1 : 0);

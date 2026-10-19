@@ -14,6 +14,7 @@ try {
   execFileSync("git", ["rev-parse", "--verify", "--quiet", `${tag}^{commit}`], { stdio: "ignore" });
   changed = execFileSync("git", ["diff", "--name-only", tag, "HEAD"], { encoding: "utf8" }).split("\n").filter(Boolean);
   changed.push(...execFileSync("git", ["diff", "--name-only", "HEAD"], { encoding: "utf8" }).split("\n").filter(Boolean));
+  changed.push(...execFileSync("git", ["ls-files", "--others", "--exclude-standard"], { encoding: "utf8" }).split("\n").filter(Boolean));
 } catch {
   console.error(`Template tag ${tag} not found in this repo. Fetch it: git fetch <template-remote> tag ${tag}`);
   process.exit(1);

@@ -6,4 +6,5 @@
 export type { LandingProps, PublicDay } from "./types";
 export { Registration } from "./Registration";
 export { CtaLink, StickyCta } from "./Cta";
+export { DefaultLanding } from "./DefaultLanding";
 export { formatHebrewDate, formatHebrewDateTime } from "@/lib/time";
