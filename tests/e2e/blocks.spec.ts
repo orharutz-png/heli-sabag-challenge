@@ -31,7 +31,7 @@ test.describe("v1.1 platform features", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("thank-you: success shown only after save, steps, neutral WhatsApp pending, then already-registered", async ({ page, context }) => {
+  test("thank-you: success shown only after save, steps, neutral WhatsApp pending; a repeat looks identical", async ({ page, context }) => {
     await register(page, "blocks-e2e@example.com");
     await expect(page.getByTestId("registration-success")).toHaveText("SUCCESS-MSG: את בפנים!");
     await expect(page).toHaveURL(/\/thank-you$/);
@@ -39,14 +39,14 @@ test.describe("v1.1 platform features", () => {
     await expect(page.getByRole("link", { name: "הצטרפות לקבוצת ה-WhatsApp" })).toHaveCount(0);
     await expect(page.locator(".ty-step")).toHaveCount(3);
     await expect(page.getByText("נתראה בקרוב.")).toBeVisible();
-    await expect(page.getByTestId("already-registered")).toHaveCount(0);
     await expect(page.getByTestId("portal-password")).toHaveText(PASSWORD);
+    const firstView = await page.locator("main").innerText();
 
-    // Same email from a fresh browser: no new row, friendly notice
+    // Same email from a fresh browser: no new row, and the page is identical (no "already registered" signal)
     await context.clearCookies();
     await register(page, "BLOCKS-e2e@example.com");
     await expect(page).toHaveURL(/\/thank-you$/);
-    await expect(page.getByTestId("already-registered")).toHaveText("נראה שכבר נרשמת. אין צורך להירשם שוב.");
+    expect(await page.locator("main").innerText()).toBe(firstView);
   });
 
   test("portal: ordered blocks, video placeholder, locked day hides date and exercise", async ({ page }) => {

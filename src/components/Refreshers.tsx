@@ -19,6 +19,22 @@ export function RefreshAt({ at }: { at: string | null }) {
   return null;
 }
 
+/**
+ * Used when schedule.datesConfirmed is false: re-asks the server every `ms` while something is still
+ * pending, WITHOUT the browser knowing when. `null` = nothing pending, no polling.
+ */
+export function RefreshEvery({ ms }: { ms: number | null }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!ms) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, ms);
+    return () => clearInterval(t);
+  }, [ms, router]);
+  return null;
+}
+
 /** Thank-you page while a payment is pending: poll status only, reload when it changes. */
 export function PaymentStatusPoller() {
   useEffect(() => {

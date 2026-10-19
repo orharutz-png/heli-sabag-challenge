@@ -132,16 +132,36 @@ describe("paid registration", () => {
   });
 });
 
-describe("v1.1: existing registration flag", () => {
-  it("is false for a new registration and a double submit, true when the email already existed", async () => {
+describe("v1.1 privacy: no registration-status signal", () => {
+  // Everything except `duplicate` (server logs only) and the random id reaches the browser.
+  const visible = (r: Awaited<ReturnType<typeof register>>) => {
+    if (!r.ok) return r;
+    const { registrationId: _id, duplicate: _d, ...rest } = r;
+    return rest;
+  };
+
+  it("a known email and a new email produce the same visible result (free)", async () => {
     const cfg = freeCfg();
-    const first = await register(cfg, { ...valid, requestKey: "k-first-0001" }, deps(sheet));
-    expect(first).toMatchObject({ ok: true, duplicate: false });
-    expect(first.ok && first.existing).toBeFalsy();
-    const doubleClick = await register(cfg, { ...valid, requestKey: "k-first-0001" }, deps(sheet));
-    expect(doubleClick).toMatchObject({ ok: true, duplicate: true, existing: false });
-    const again = await register(cfg, { ...valid, requestKey: "k-second-0002" }, deps(sheet));
-    expect(again).toMatchObject({ ok: true, duplicate: true, existing: true });
-    expect(sheet.snapshot()[cfg.challenge.sheetTabName]!.rows).toHaveLength(1);
+    await register(cfg, { ...valid, requestKey: "k-first-0001" }, deps(sheet));
+    const known = await register(cfg, { ...valid, requestKey: "k-second-0002" }, deps(sheet));
+    const fresh = await register(cfg, { ...valid, email: "someone-new@example.com", requestKey: "k-third-0003" }, deps(sheet));
+    expect(visible(known)).toEqual(visible(fresh));
+    expect(known).not.toHaveProperty("existing");
+    expect(sheet.snapshot()[cfg.challenge.sheetTabName]!.rows.filter((r) => r.email === "israel@example.com")).toHaveLength(1);
+  });
+
+  it("an email that already PAID gets the same visible result as a new email (paid)", async () => {
+    const cfg = paidCfg();
+    const tab = cfg.challenge.sheetTabName;
+    const first = await register(cfg, valid, deps(sheet, mockProvider("s")));
+    if (!first.ok) throw new Error("setup");
+    await sheet.updatePayment(tab, first.registrationId, { payment_status: "paid", transaction_id: "tx", payment_verified_at: NOW.toISOString() });
+    const paidAgain = await register(cfg, valid, deps(sheet, mockProvider("s")));
+    const fresh = await register(cfg, { ...valid, email: "brand-new@example.com" }, deps(sheet, mockProvider("s")));
+    expect(paidAgain.ok && fresh.ok).toBe(true);
+    expect(Object.keys(paidAgain).sort()).toEqual(Object.keys(fresh).sort());
+    expect(paidAgain.ok && paidAgain.mode).toBe(fresh.ok && fresh.mode);
+    // the earlier paid row is untouched; the repeat attempt is visible to the business in the sheet
+    expect(sheet.snapshot()[tab]!.rows.find((r) => r.registration_id === first.registrationId)!.payment_status).toBe("paid");
   });
 });

@@ -80,13 +80,17 @@ describe("concurrent registrations", () => {
     }
   });
 
-  it("an email that already PAID cannot open another payment attempt", async () => {
+  it("a repeat attempt for an email that already PAID never touches the paid row (and reveals nothing)", async () => {
     const cfg = paidCfg();
     const first = await register(cfg, person("paid-once@example.com"), deps(mockProvider("s")));
     if (!first.ok) throw new Error();
     await sheet.updatePayment(cfg.challenge.sheetTabName, first.registrationId, { payment_status: "paid", transaction_id: "tx", payment_verified_at: NOW.toISOString() });
     const again = await register(cfg, person("PAID-once@example.com"), deps(mockProvider("s")));
-    expect(again).toMatchObject({ ok: false, status: 409, code: "already_paid" });
-    expect(sheet.snapshot()[cfg.challenge.sheetTabName]!.rows).toHaveLength(1);
+    expect(again).toMatchObject({ ok: true, mode: "paid" });
+    expect(again.ok && again.registrationId).not.toBe(first.registrationId);
+    const rows = sheet.snapshot()[cfg.challenge.sheetTabName]!.rows;
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ registration_id: first.registrationId, payment_status: "paid", transaction_id: "tx" });
+    expect(rows[1]!.payment_status).toBe("pending_payment");
   });
 });

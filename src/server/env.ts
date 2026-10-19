@@ -16,6 +16,8 @@ const schema = z.object({
   GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: z.string().optional(),
   MOCK_PAYMENT_WEBHOOK_SECRET: z.string().optional(),
   DATA_DIR: z.string().default(".data"),
+  /** v1.1: minimum duration of every /api/register response (anti email-enumeration via timing). */
+  REGISTRATION_MIN_RESPONSE_MS: z.coerce.number().int().min(0).max(10_000).default(1500),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
     environment: "node",
-    env: { TZ: "UTC" },
+    // The registration timing floor is covered by tests/unit/privacy-timing.test.ts and E2E (400 ms).
+    env: { TZ: "UTC", REGISTRATION_MIN_RESPONSE_MS: "0" },
   },
 });

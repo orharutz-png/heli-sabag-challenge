@@ -55,11 +55,10 @@ describe("registration receipt", () => {
   });
 });
 
-describe("v1.1 registration receipt", () => {
-  it("carries the signed existing flag only when set", () => {
-    const plain = createRegistrationReceipt("rid-1", "c1", "free", NOW);
-    expect(readRegistrationReceipt(plain.value, "c1", NOW)?.x).toBeUndefined();
-    const existing = createRegistrationReceipt("rid-1", "c1", "free", NOW, true);
-    expect(readRegistrationReceipt(existing.value, "c1", NOW)?.x).toBe(1);
+describe("v1.1 registration receipt (privacy)", () => {
+  it("has a fixed shape that never says whether the email was already registered", () => {
+    const r = createRegistrationReceipt("rid-1", "c1", "free", NOW);
+    const payload = JSON.parse(Buffer.from(r.value.split(".")[0]!, "base64url").toString());
+    expect(Object.keys(payload).sort()).toEqual(["c", "exp", "k", "m", "rid"]);
   });
 });

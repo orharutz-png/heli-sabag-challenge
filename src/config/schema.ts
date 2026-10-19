@@ -236,13 +236,16 @@ export const clientConfigSchema = z
       paymentFailedText: z.string(),
       /** v1.1 optional copy. */
       whatsappText: z.string().optional(),
+      /**
+       * @deprecated since v1.1.2 — IGNORED. Telling a visitor that an email is already registered lets anyone
+       * check whether an address signed up. Kept only so v1.1.0/v1.1.1 configs still type-check.
+       */
+      alreadyRegisteredText: z.string().optional(),
       /** Shown instead of the setup error while whatsapp.groupUrl is null. */
       whatsappPendingText: z.string().optional(),
       portalText: z.string().optional(),
       nextStep: z.object({ title: nonEmpty, text: z.string() }).optional(),
       signoff: z.string().optional(),
-      /** Shown when the email was already registered in this cohort. */
-      alreadyRegisteredText: z.string().optional(),
     }),
     whatsapp: z.object({
       /** null = not provided yet (production blocker). */

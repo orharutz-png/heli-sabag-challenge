@@ -7,7 +7,7 @@ import { nextUnlockAt, portalDays, type DayBlock, type OpenDayContent, type Port
 import { Exercise } from "@/components/Exercise";
 import { formatHebrewDateTime } from "@/lib/time";
 import { LoginForm, LogoutButton } from "@/components/LoginForm";
-import { RefreshAt } from "@/components/Refreshers";
+import { RefreshAt, RefreshEvery } from "@/components/Refreshers";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
@@ -168,6 +168,9 @@ export default async function PortalPage() {
   const nextUnlock = nextUnlockAt(cfg, now);
   const closesAt = cfg.resolvedSchedule.portalClosesAt;
   const refreshAt = [nextUnlock, closesAt].filter((d): d is Date => !!d).sort((a, b) => a.getTime() - b.getTime())[0] ?? null;
+  // Unconfirmed (placeholder) dates never reach the browser — not even as a refresh timestamp.
+  // Unlocks stay server-enforced; the page simply re-asks the server periodically instead.
+  const datesConfirmed = cfg.schedule.datesConfirmed;
 
   return (
     <div className="wrap narrow">
@@ -180,11 +183,11 @@ export default async function PortalPage() {
       </div>
       <div className="days">
         {days.map((d) => (
-          <DayCard key={d.id} day={d} scope={`${cfg.meta.clientId}:${cfg.challenge.cohortId}`} notice={cfg.portal.localSaveNotice} datesConfirmed={cfg.schedule.datesConfirmed} />
+          <DayCard key={d.id} day={d} scope={`${cfg.meta.clientId}:${cfg.challenge.cohortId}`} notice={cfg.portal.localSaveNotice} datesConfirmed={datesConfirmed} />
         ))}
       </div>
-      {closesAt && <p className="form-note" style={{ textAlign: "center" }}>הגישה לפורטל פתוחה עד {formatHebrewDateTime(closesAt)}</p>}
-      <RefreshAt at={refreshAt ? refreshAt.toISOString() : null} />
+      {closesAt && datesConfirmed && <p className="form-note" style={{ textAlign: "center" }}>הגישה לפורטל פתוחה עד {formatHebrewDateTime(closesAt)}</p>}
+      {datesConfirmed ? <RefreshAt at={refreshAt ? refreshAt.toISOString() : null} /> : <RefreshEvery ms={refreshAt ? 60_000 : null} />}
     </div>
   );
 }

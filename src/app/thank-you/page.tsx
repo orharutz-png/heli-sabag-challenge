@@ -110,13 +110,12 @@ export default async function ThankYouPage() {
   }
 
   if (receipt.m === "free") {
-    const existing = receipt.x === 1 && !!T.alreadyRegisteredText;
+    // Identical for a new and a repeat registration: the page must not reveal whether an email was already
+    // registered. A repeat gets the same registration id, so Meta deduplicates it by eventID.
     return (
-      <Status icon="✓" title={T.title} text={existing ? undefined : T.text}>
-        {existing && <p className="lead" data-testid="already-registered">{T.alreadyRegisteredText}</p>}
+      <Status icon="✓" title={T.title} text={T.text}>
         <Access cfg={cfg} />
-        {/* A repeat registration is not a new conversion. */}
-        {receipt.x !== 1 && <TrackEvent name="registration" id={receipt.rid} />}
+        <TrackEvent name="registration" id={receipt.rid} />
       </Status>
     );
   }

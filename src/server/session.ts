@@ -25,11 +25,11 @@ export function hasPortalSession(token: string | undefined, cohortId: string, no
 }
 
 /** Registration receipt: proves THIS browser completed a registration with this id. */
-/** x = 1 when the email was already registered in this cohort before this submission (v1.1). */
-export type RegistrationReceipt = { k: "reg"; rid: string; c: string; m: "free" | "paid" | "manual"; exp: number; x?: 1 };
+/** Same shape for new and repeat registrations: the cookie must not reveal whether an email was already registered. */
+export type RegistrationReceipt = { k: "reg"; rid: string; c: string; m: "free" | "paid" | "manual"; exp: number };
 
-export function createRegistrationReceipt(rid: string, cohortId: string, mode: RegistrationReceipt["m"], nowMs: number, existing = false) {
-  const payload: RegistrationReceipt = { k: "reg", rid, c: cohortId, m: mode, exp: nowMs + REG_TTL_MS, ...(existing ? { x: 1 as const } : {}) };
+export function createRegistrationReceipt(rid: string, cohortId: string, mode: RegistrationReceipt["m"], nowMs: number) {
+  const payload: RegistrationReceipt = { k: "reg", rid, c: cohortId, m: mode, exp: nowMs + REG_TTL_MS };
   return { value: signToken(payload, sessionSecret()), maxAge: REG_TTL_MS / 1000 };
 }
 

@@ -14,15 +14,13 @@ export type RegisterResult =
       registrationId: string;
       mode: "free" | "paid" | "manual";
       redirectUrl: string;
-      /** true for any repeat (double submit OR existing email). */
+      /** Server-side only (logs): true for any repeat (double submit OR existing email). Never sent to the browser. */
       duplicate: boolean;
-      /** v1.1: true only when this email already had a registration in the cohort. */
-      existing?: boolean;
     }
   | { ok: false; status: number; code: string; message: string; fieldErrors?: Record<string, string> };
 
 const g = globalThis as unknown as { __cfReqKeys?: Map<string, { rid: string; exp: number; redirectUrl: string; mode: "free" | "paid" | "manual" }> };
-const recentKeys = (g.__cfReqKeys ??= new Map()) as Map<string, { rid: string; exp: number; redirectUrl: string; mode: "free" | "paid" | "manual"; existing?: boolean }>;
+const recentKeys = (g.__cfReqKeys ??= new Map()) as Map<string, { rid: string; exp: number; redirectUrl: string; mode: "free" | "paid" | "manual" }>;
 
 /**
  * Registration flow (all checks server-side):
@@ -31,6 +29,9 @@ const recentKeys = (g.__cfReqKeys ??= new Map()) as Map<string, { rid: string; e
  *  - free: dedupe by email inside the cohort tab, append, then thank-you
  *  - paid: ALWAYS save the lead first (pending), then hand off to checkout
  * Nothing reports success unless the sheet write succeeded.
+ *
+ * Privacy (v1.1): the response NEVER reveals whether an email was already registered or paid.
+ * New, repeat and already-paid emails get the same response shape, message and receipt.
  */
 export async function register(
   cfg: ResolvedConfig,
@@ -66,7 +67,7 @@ export async function register(
   const nowMs = deps.now.getTime();
   if (input.requestKey) {
     const hit = recentKeys.get(input.requestKey);
-    if (hit && hit.exp > nowMs) return { ok: true, registrationId: hit.rid, mode: hit.mode, redirectUrl: hit.redirectUrl, duplicate: true, existing: hit.existing ?? false };
+    if (hit && hit.exp > nowMs) return { ok: true, registrationId: hit.rid, mode: hit.mode, redirectUrl: hit.redirectUrl, duplicate: true };
   }
 
   const tab = cfg.challenge.sheetTabName;
@@ -98,17 +99,16 @@ export async function register(
   const lock = deps.lock ?? withLock;
   if (isPaid) {
     // Each checkout attempt is its own row with its own id (an attempt can't be hijacked by someone
-    // who only knows the email). An email that already PAID in this cohort cannot start another payment.
-    const previous = await deps.sheet.findAllByEmail(tab, input.email);
-    if (previous.some((r) => r.payment_status === "paid")) {
-      return { ok: false, status: 409, code: "already_paid", message: "כתובת האימייל הזו כבר רשומה ושולמה למחזור הזה. פרטי הגישה נשלחו אליך — אפשר גם לפנות לבעל העסק." };
-    }
+    // who only knows the email). v1.1: we do NOT tell the visitor that an email already paid — that
+    // would let anyone check whether an address is registered. The attempt is saved like any other,
+    // so the business sees the repeat in the sheet. (v1 has no automatic provider; a future one must
+    // flag a verified payment for an email that already paid, for refund review.)
     await deps.sheet.append(tab, row);
   } else {
     const winner = await lock(`reg:${tab}:${input.email}`, () => saveFreeOnce(deps.sheet, tab, row));
     if (winner) {
-      if (input.requestKey) recentKeys.set(input.requestKey, { rid: winner.registration_id, mode, redirectUrl: "/thank-you", exp: nowMs + 10 * 60_000, existing: true });
-      return { ok: true, registrationId: winner.registration_id, mode, redirectUrl: "/thank-you", duplicate: true, existing: true };
+      if (input.requestKey) recentKeys.set(input.requestKey, { rid: winner.registration_id, mode, redirectUrl: "/thank-you", exp: nowMs + 10 * 60_000 });
+      return { ok: true, registrationId: winner.registration_id, mode, redirectUrl: "/thank-you", duplicate: true };
     }
   }
 

@@ -18,7 +18,7 @@ export default defineClientConfig({
       messages: { submitting: "רגע, רושמות אותך...", success: "SUCCESS-MSG: את בפנים!", phoneInvalid: "PHONE-MSG: המספר לא תקין", emailInvalid: "EMAIL-MSG: המייל לא תקין", genericError: "GENERIC-MSG" },
     },
   },
-  schedule: { datesConfirmed: false, registrationClosesAt: "2026-12-20T23:59", portalClosesAt: null },
+  schedule: { datesConfirmed: false, registrationClosesAt: "2026-12-20T23:59", portalClosesAt: "2027-01-15T23:59" },
   days: [
     {
       id: "day-1",
@@ -87,7 +87,6 @@ export default defineClientConfig({
     portalText: "שלב פורטל.",
     nextStep: { title: "מה עכשיו", text: "שלב שלישי." },
     signoff: "נתראה בקרוב.",
-    alreadyRegisteredText: "נראה שכבר נרשמת. אין צורך להירשם שוב.",
   },
   whatsapp: { groupUrl: null },
 });

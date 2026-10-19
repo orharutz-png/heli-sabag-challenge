@@ -5,6 +5,8 @@ import { defineConfig, devices } from "@playwright/test";
  * APP_ENV=test enables the x-test-now header so tests can pin server time. Never set APP_ENV=test in a real deployment.
  */
 const common = {
+  // Short but non-zero, so the anti-enumeration timing floor is exercised in E2E.
+  REGISTRATION_MIN_RESPONSE_MS: "400",
   APP_ENV: "test",
   SHEETS_MODE: "mock",
   PORTAL_PASSWORD: "e2e-portal-password",
