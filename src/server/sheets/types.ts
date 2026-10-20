@@ -49,6 +49,8 @@ export interface RegistrationSheet {
   /** All rows for this email, in sheet order (oldest first). */
   findAllByEmail(tab: string, email: string): Promise<RegistrationRow[]>;
   findById(tab: string, registrationId: string): Promise<RegistrationRow | null>;
+  /** v1.1.2: read-only, all rows of the tab in sheet order (used by the duplicate report). */
+  listAll(tab: string): Promise<RegistrationRow[]>;
   append(tab: string, row: RegistrationRow): Promise<void>;
   updatePayment(tab: string, registrationId: string, update: PaymentUpdate): Promise<void>;
 }

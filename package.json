@@ -16,7 +16,8 @@
     "check:readiness": "tsx scripts/check-readiness.ts",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
     "check:sheets": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/check-sheets.ts",
-    "check:scope": "tsx scripts/check-client-scope.ts"
+    "check:scope": "tsx scripts/check-client-scope.ts",
+    "check:duplicates": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/check-duplicates.ts"
   },
   "dependencies": {
     "next": "^16.4.2",

@@ -99,11 +99,20 @@ export async function register(
   const lock = deps.lock ?? withLock;
   if (isPaid) {
     // Each checkout attempt is its own row with its own id (an attempt can't be hijacked by someone
-    // who only knows the email). v1.1: we do NOT tell the visitor that an email already paid — that
-    // would let anyone check whether an address is registered. The attempt is saved like any other,
-    // so the business sees the repeat in the sheet. (v1 has no automatic provider; a future one must
-    // flag a verified payment for an email that already paid, for refund review.)
+    // who only knows the email). Privacy: the visitor is NOT told that an email already paid — that
+    // would let anyone check whether an address is registered. Instead the server detects it:
+    //  - every attempt does the same lookup (uniform work), and a repeat after a paid row is logged
+    //    with registration ids only (no personal data);
+    //  - `npm run check:duplicates` lists repeat attempts and double payments for refund review.
+    // The payment mechanism itself is unchanged (see TECH_SPEC: duplicate payments).
+    const previous = await deps.sheet.findAllByEmail(tab, input.email);
     await deps.sheet.append(tab, row);
+    const priorPaid = previous.find((r) => r.payment_status === "paid");
+    if (priorPaid) {
+      logEvent("paid_repeat_attempt", { registrationId: row.registration_id, priorPaidRegistrationId: priorPaid.registration_id, provider: row.payment_provider });
+    } else if (previous.length > 0) {
+      logEvent("paid_repeat_attempt_unpaid", { registrationId: row.registration_id, priorAttempts: previous.length });
+    }
   } else {
     const winner = await lock(`reg:${tab}:${input.email}`, () => saveFreeOnce(deps.sheet, tab, row));
     if (winner) {

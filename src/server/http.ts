@@ -21,9 +21,9 @@ export const jsonError = (status: number, code: string, message: string, extra: 
   NextResponse.json({ ok: false, code, message, ...extra }, { status, headers: { "cache-control": "no-store" } });
 
 /**
- * Resolves once at least `minMs` have passed since `startedAt` (ms epoch). Used to give every
- * registration outcome the same minimum duration, so timing does not reveal whether an email exists.
- * `sleep` is injectable for tests.
+ * Resolves once at least `minMs` have passed since `startedAt` (ms epoch). Used to give registration
+ * outcomes that touched the sheet the same minimum duration. A MITIGATION, not a guarantee: if the real
+ * sheet work takes longer than `minMs`, the remaining difference is not hidden. `sleep` is injectable.
  */
 export async function waitUntilElapsed(
   startedAt: number,

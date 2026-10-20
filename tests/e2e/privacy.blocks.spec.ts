@@ -110,4 +110,16 @@ test.describe("no registration-status enumeration", () => {
     expect(fresh.elapsed).toBeGreaterThanOrEqual(400);
     await Promise.all([a.dispose(), probeKnown.dispose(), probeNew.dispose()]);
   });
+
+  test("UX: a validation error is not delayed by the timing floor", async ({ playwright, baseURL }) => {
+    const req = await playwright.request.newContext({ baseURL });
+    const t0 = Date.now();
+    const res = await req.post("/api/register", {
+      headers: { "x-test-now": BEFORE_DAY2, origin: baseURL! },
+      data: { fullName: "בדיקה", phone: "12", email: "not-an-email", consents: { terms: true }, website: "" },
+    });
+    expect(res.status()).toBe(400);
+    expect(Date.now() - t0).toBeLessThan(350); // floor in E2E is 400 ms
+    await req.dispose();
+  });
 });

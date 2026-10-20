@@ -26,20 +26,23 @@ export async function POST(req: Request) {
 
   const cfg = getConfig();
   const now = nowFromRequest(req);
-  // Privacy: a new email does more sheet work than a known one. Pad every outcome to the same minimum
-  // duration so response time does not reveal whether an address is registered.
+  // Privacy (mitigation, not a guarantee): a new email does more sheet work than a known one. Outcomes
+  // that touched the sheet are padded to the same minimum duration, which hides the difference as long
+  // as the real sheet work is faster than the floor. Validation errors never touch the sheet, so they
+  // return immediately (no UX cost). `workMs` in the log lets the operator calibrate the floor in Preview.
   const startedAt = Date.now();
   const pad = () => waitUntilElapsed(startedAt, env().REGISTRATION_MIN_RESPONSE_MS);
   try {
     const sheet = getSheet();
     const adapter = cfg.registration.mode === "paid" ? getPaymentAdapter(cfg) : null;
     const result = await register(cfg, body, { sheet, adapter, now, origin: new URL(req.url).origin });
-    await pad();
     if (!result.ok) {
       logEvent("registration_rejected", { code: result.code });
       return jsonError(result.status, result.code, result.message, result.fieldErrors ? { fieldErrors: result.fieldErrors } : {});
     }
-    logEvent("registration_saved", { mode: result.mode, duplicate: result.duplicate });
+    const workMs = Date.now() - startedAt;
+    await pad();
+    logEvent("registration_saved", { mode: result.mode, duplicate: result.duplicate, workMs, floorExceeded: workMs > env().REGISTRATION_MIN_RESPONSE_MS });
     const res = NextResponse.json({ ok: true, redirectUrl: result.redirectUrl }, { headers: { "cache-control": "no-store" } });
     const receipt = createRegistrationReceipt(result.registrationId, cfg.challenge.cohortId, result.mode, now.getTime());
     res.cookies.set(REG_COOKIE, receipt.value, cookieOptions(req, receipt.maxAge));

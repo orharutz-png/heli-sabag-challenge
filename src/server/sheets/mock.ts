@@ -40,6 +40,9 @@ export class MockSheet implements RegistrationSheet {
   async findAllByEmail(tab: string, email: string) {
     return this.tab(tab).rows.filter((r) => r.email.toLowerCase() === email.toLowerCase()).map((r) => ({ ...r }));
   }
+  async listAll(tab: string) {
+    return (this.book[tab]?.rows ?? []).map((r) => ({ ...r }));
+  }
   async findById(tab: string, id: string) {
     return this.book[tab]?.rows.find((r) => r.registration_id === id) ?? null;
   }

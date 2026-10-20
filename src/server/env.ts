@@ -16,7 +16,7 @@ const schema = z.object({
   GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: z.string().optional(),
   MOCK_PAYMENT_WEBHOOK_SECRET: z.string().optional(),
   DATA_DIR: z.string().default(".data"),
-  /** v1.1: minimum duration of every /api/register response (anti email-enumeration via timing). */
+  /** v1.1.2: minimum duration of sheet-touching /api/register responses — reduces (does not eliminate) timing differences. */
   REGISTRATION_MIN_RESPONSE_MS: z.coerce.number().int().min(0).max(10_000).default(1500),
 });
 
