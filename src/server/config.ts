@@ -4,10 +4,11 @@ import demoFree from "../../config/demos/demo-free.config";
 import demoPaid from "../../config/demos/demo-paid.config";
 import demoManual from "../../config/demos/demo-manual.config";
 import demoBlocks from "../../config/demos/demo-blocks.config";
+import demoProgress from "../../config/demos/demo-progress.config";
 import { resolveConfig, type ResolvedConfig } from "@/config/resolve";
 import { env } from "./env";
 
-const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks };
+const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress };
 const cache = new Map<string, ResolvedConfig>();
 
 /** The active, validated client config (server-only — contains locked day content). */

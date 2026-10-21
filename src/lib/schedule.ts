@@ -73,6 +73,17 @@ export function portalDays(cfg: ResolvedConfig, now: Date): PortalDay[] {
   );
 }
 
+/**
+ * v1.2 accordion default: the most recently unlocked day. When several days unlocked at the same moment
+ * (e.g. a self-paced challenge where all days open together), the FIRST of them — so a newcomer starts at day 1.
+ */
+export function latestOpenDayId(cfg: ResolvedConfig, now: Date): string | null {
+  const open = cfg.days.filter((d) => isDayOpen(d, now));
+  if (!open.length) return null;
+  const newest = Math.max(...open.map((d) => d.opensAtDate.getTime()));
+  return open.find((d) => d.opensAtDate.getTime() === newest)!.id;
+}
+
 /** Next unlock instant after `now`, for scheduling a server re-check in the browser. */
 export function nextUnlockAt(cfg: ResolvedConfig, now: Date): Date | null {
   const next = cfg.days.find((d) => !isDayOpen(d, now));

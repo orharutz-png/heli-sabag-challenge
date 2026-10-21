@@ -7,9 +7,10 @@ import demoFree from "../config/demos/demo-free.config";
 import demoPaid from "../config/demos/demo-paid.config";
 import demoManual from "../config/demos/demo-manual.config";
 import demoBlocks from "../config/demos/demo-blocks.config";
+import demoProgress from "../config/demos/demo-progress.config";
 import { resolveConfig, ConfigError } from "../src/config/resolve";
 
-const all = { "client.config.ts": clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks };
+const all = { "client.config.ts": clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress };
 let failed = false;
 for (const [name, cfg] of Object.entries(all)) {
   try {

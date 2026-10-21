@@ -200,3 +200,33 @@ details p { color: var(--c-muted); }
 .sticky-cta { position: fixed; inset-inline: 12px; bottom: 12px; z-index: 15; transform: translateY(140%); visibility: hidden; transition: transform 0.2s ease, visibility 0s linear 0.2s; }
 .sticky-cta[data-visible="true"] { transform: none; visibility: visible; transition: transform 0.2s ease, visibility 0s; }
 @media (min-width: 760px) { .sticky-cta { display: none; } }
+
+/* v1.2 — day accordion (portal.accordion). Only used when enabled. */
+.day.accordion { padding: 0; }
+.day-details > summary { list-style: none; cursor: pointer; min-height: 64px; border-radius: var(--radius); font-weight: 400; padding-block: 18px; }
+.day-details > summary::-webkit-details-marker { display: none; }
+.day-details > summary:focus-visible { outline: 3px solid color-mix(in srgb, var(--c-primary) 60%, transparent); outline-offset: -3px; }
+.day-head-text { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.day-head-text h2 { margin: 0; }
+.day-desc { color: var(--c-muted); font-weight: 400; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill-row .pill { margin-top: 4px; }
+.day-chevron { flex: none; align-self: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary-soft); position: relative; transition: transform 0.2s ease; }
+/* physical borders on purpose: a down-chevron must point down in both LTR and RTL */
+.day-chevron::before { content: ""; position: absolute; inset: 0; margin: auto; width: 8px; height: 8px; border-right: 2px solid var(--c-primary); border-bottom: 2px solid var(--c-primary); transform: translateY(-2px) rotate(45deg); }
+.day-details[open] > summary .day-chevron { transform: rotate(180deg); }
+
+/* v1.2 — progress (portal.progress) */
+.pill.done { background: var(--primary-soft); color: var(--c-primary); margin-top: 8px; }
+.pill-row .pill.done { margin-top: 4px; }
+.day-done { border-top: 1px solid var(--border); padding-top: 18px; display: flex; justify-content: center; }
+.day-done-btn { min-height: 48px; min-width: min(100%, 260px); }
+.day-done-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--c-primary); color: var(--c-primary); }
+.progress { flex-basis: 100%; background: var(--c-surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; margin-top: 4px; display: grid; gap: 10px; }
+.progress-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.progress-text { font-weight: 800; min-height: 1.5em; }
+.progress-track { height: 12px; border-radius: 999px; background: color-mix(in srgb, var(--c-text) 10%, transparent); overflow: hidden; }
+.progress-fill { display: block; height: 100%; border-radius: 999px; background: var(--c-primary); transition: inline-size 0.3s ease; }
+.progress-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.progress-note { margin: 0; }
+.link-btn { background: none; border: 0; padding: 8px 4px; min-height: 44px; font: inherit; color: var(--c-primary); text-decoration: underline; cursor: pointer; }

@@ -266,6 +266,55 @@ export const clientConfigSchema = z
         .default(
           "התשובות נשמרות רק בדפדפן הזה, במכשיר הזה. הן לא נשלחות לשרת ואף אחד אחר לא רואה אותן — אבל הן גם לא יופיעו במכשיר או בדפדפן אחר, ויימחקו אם ינוקו נתוני הגלישה. במחשב משותף, מי שמשתמש באותו דפדפן יוכל לראות אותן. מומלץ להוריד עותק.",
         ),
+      /**
+       * v1.2: day accordion. Omitted or enabled:false → v1.1 layout (every open day fully expanded).
+       * Only days that already unlocked can open; locked days stay closed cards without content.
+       */
+      accordion: z
+        .object({
+          enabled: z.boolean().default(false),
+          /** Which open day starts expanded until the participant chooses otherwise. */
+          openByDefault: z.enum(["latest-open", "none", "all-open"]).default("latest-open"),
+        })
+        .optional(),
+      /**
+       * v1.2: personal progress, saved ONLY in this browser (per client + cohort). Omitted → no button, no meter.
+       * Counts only days the participant marked done by hand (never video views or visits).
+       */
+      progress: z
+        .object({
+          /** "סיימתי את המשימה" button at the end of every open day (mark + undo). */
+          completion: z.boolean().default(false),
+          /** "X מתוך Y ימים הושלמו" meter at the top of the portal. Requires completion. */
+          meter: z.boolean().default(false),
+          labels: z
+            .object({
+              done: nonEmpty.default("סיימתי את המשימה"),
+              undo: nonEmpty.default("ביטול הסימון"),
+              doneState: nonEmpty.default("הושלם"),
+              /** {x} and {y} are replaced with numbers. */
+              meter: nonEmpty.default("{x} מתוך {y} ימים הושלמו"),
+              reset: nonEmpty.default("איפוס ההתקדמות"),
+              resetConfirm: nonEmpty.default("לאפס את כל הסימונים במכשיר הזה?"),
+              resetYes: nonEmpty.default("כן, לאפס"),
+              resetNo: nonEmpty.default("ביטול"),
+              notice: nonEmpty.default("ההתקדמות נשמרת רק בדפדפן הזה, במכשיר הזה."),
+              unavailable: nonEmpty.default("הדפדפן לא מאפשר שמירה, ולכן הסימונים יישמרו רק עד סגירת הדף."),
+            })
+            .default({
+              done: "סיימתי את המשימה",
+              undo: "ביטול הסימון",
+              doneState: "הושלם",
+              meter: "{x} מתוך {y} ימים הושלמו",
+              reset: "איפוס ההתקדמות",
+              resetConfirm: "לאפס את כל הסימונים במכשיר הזה?",
+              resetYes: "כן, לאפס",
+              resetNo: "ביטול",
+              notice: "ההתקדמות נשמרת רק בדפדפן הזה, במכשיר הזה.",
+              unavailable: "הדפדפן לא מאפשר שמירה, ולכן הסימונים יישמרו רק עד סגירת הדף.",
+            }),
+        })
+        .optional(),
     }),
     analytics: z.object({
       ga4MeasurementId: z.string().regex(/^G-[A-Z0-9]+$/).nullable().default(null),
@@ -293,6 +342,9 @@ export const clientConfigSchema = z
     }
     if (cfg.registration.paid?.provider === "manual" && !cfg.registration.paid.manualCheckoutUrl) {
       ctx.addIssue({ code: "custom", path: ["registration", "paid", "manualCheckoutUrl"], message: "Manual provider requires manualCheckoutUrl" });
+    }
+    if (cfg.portal.progress?.meter && !cfg.portal.progress.completion) {
+      ctx.addIssue({ code: "custom", path: ["portal", "progress", "meter"], message: "progress.meter requires progress.completion (the meter counts days marked done by hand)" });
     }
     const ids = new Set<string>();
     cfg.days.forEach((d, i) => {
