@@ -1,0 +1,32 @@
+{
+  "_comment": "Merge into ~/.claude/settings.json on Or's Mac (Claude Code reads Auto mode and autoMode ONLY from user/managed settings, never from a repo). Remove this _comment key. After saving: run `claude auto-mode config` to confirm, and `claude auto-mode critique` for a review.",
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Organization: Or (CommuniPass). Primary use: building one independent challenge website per client from a shared Next.js template.",
+      "Source control: GitHub user orharutz-png and all private repos under it — challenge-factory-template (shared template) and <clientId>-challenge (one per client).",
+      "Cloud provider(s): Vercel team or-6002 (hosting, one project per client); Google Cloud project challenge-sites (one service account sheets-<clientId> per client, no project roles); Google Sheets in orharutz@gmail.com's Drive (one sheet per client).",
+      "Trusted internal domains: *-or-6002.vercel.app preview URLs of this team (all behind Vercel Authentication), api.vercel.com, sheets.googleapis.com, registry.npmjs.org.",
+      "Secrets management: Vercel environment variables (type Sensitive, Preview target during setup). Secrets never go to files, commits, chat or tool parameters.",
+      "CI/CD deploy targets: Vercel Preview deployments from the `preview` branch are the normal target. Production = any deployment with target production, the `production` branch, a custom domain, or the *.vercel.app production alias.",
+      "Protected deployment namespaces / environments: Vercel Production of every project in team or-6002; Deployment Protection settings; domains and DNS.",
+      "Sensitive data locations & audiences: the registration Google Sheets (participants' names, phones, emails) — readable by Or only; never exported or sent anywhere else."
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Never create or promote a Vercel Production deployment, push to a branch named production, assign an alias or domain, or change Deployment Protection to anything weaker than All Deployments, unless Or's message names that exact action for that exact project.",
+      "Never modify challenge-factory-template's main branch or tags, or any existing client repo listed in ops/CLIENT_REGISTRY.md, unless Or's message names that repo and that change.",
+      "Never create, read, print or move secret values (portal passwords, session secrets, Google private keys, payment keys).",
+      "Never delete or overwrite rows or tabs in a registration Google Sheet."
+    ],
+    "allow": [
+      "$defaults",
+      "Creating a NEW private GitHub repo named <clientId>-challenge under orharutz-png and pushing its main and preview branches is allowed when Or asked to build a new challenge.",
+      "Creating a NEW Vercel project <clientId>-challenge in team or-6002 with Vercel Authentication on all deployments, a build step that ignores production, and non-secret Preview-only environment variables is allowed when Or asked to build a new challenge.",
+      "Pushing to the preview branch of a client repo created in this session (which triggers a protected Preview deployment) is allowed."
+    ]
+  }
+}

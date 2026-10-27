@@ -5,6 +5,14 @@
 - שינוי תואם לאחור → `v1.x.0`
 - שינוי שמחייב עדכון של `client.config.ts` קיים → `v2.0.0`
 
+## Unreleased — 2026-10-27 — תפעול: הקמה אוטונומית של לקוח חדש (תיעוד והגדרות סוכן בלבד)
+אין שינוי בקוד האתר, בבדיקות או בהתנהגות. לקוחות קיימים לא מושפעים. **לא מתויג** — הלקוח הבא נבנה מ-`v1.2.1`.
+- `.claude/skills/create-client-challenge/` — Playbook מלא "בונים אתגר חדש" עד Preview מוגן ובדוק, וסקריפטים: `latest-tag.sh`, `bootstrap-client.sh`, `local-gate.sh`, `scan-bundle.sh`, `check-protection.sh`, `pw-browsers.sh`.
+- `ops/AUTONOMY_POLICY.md` (מה אוטומטי, מה רק אור, מה אסור, תנאי עצירה), `ops/KNOWLEDGE_BASE.md` (מאומת / מוסכמה / חסר + לקחים), `ops/CLIENT_REGISTRY.md`.
+- `.claude/settings.json` — הרשאות פרויקט מצומצמות (allow/ask/deny); `ops/claude-user-settings.example.json` — Auto mode ו-`autoMode.environment` למחשב של אור.
+- `CLAUDE.md`, `MASTER_PROMPT.md`, `DEPLOY.md`, `README.md`: גרסת התבנית נקבעת דינמית (המסמכים הצביעו על v1.1.1); סדר יצירה בטוח בפרויקט Vercel.
+- נבדק: `v1.2.1` נקי — `verify` (139) ו-`test:e2e` (46 עברו, 1 דילוג); הרצה יבשה של `bootstrap-client.sh` + `check:scope` (תופס שינוי בקוד משותף).
+
 ## v1.2.1 — 2026-10-21 — תיעוד: ברירת מחדל לאתגרים חדשים
 שינוי תיעוד בלבד, בלי שינוי קוד או התנהגות.
 - שאלון ההקמה (41א–41ב), `MASTER_PROMPT.md` ו-`README.md`: באתגר **חדש** מוסיפים בהקמה `portal.accordion` ו-`portal.progress` (completion + meter) מופעלים, אלא אם הלקוח ביקש לבטל.

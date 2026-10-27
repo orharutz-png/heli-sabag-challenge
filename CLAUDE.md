@@ -36,6 +36,17 @@ Create a reusable, production-oriented code template for one independent challen
 - Do not force a client's content into another client's page structure or the default layout. The default `client/landing` is only a fallback/demo.
 - Each client gets its own private repo, Vercel project, fresh secrets (portal password, session secret), Google service account and Sheet.
 
+## Operating the factory (autonomous client setup)
+- Trigger: "בונים אתגר חדש" / `CREATE_CLIENT_CHALLENGE` / `/create-client-challenge` → follow `.claude/skills/create-client-challenge/SKILL.md` end to end, up to a protected, tested Preview, in one continuous run.
+- Source of truth for autonomy: `ops/AUTONOMY_POLICY.md` (approved decisions, automatic actions, actions only Or does, forbidden actions, stop conditions). If anything here or elsewhere conflicts on a boundary, the stricter rule wins.
+- Knowledge and lessons: `ops/KNOWLEDGE_BASE.md` (verified vs convention vs unknown). Existing sites: `ops/CLIENT_REGISTRY.md` — never touch a listed site unless Or names it.
+- Approved template version = the highest `vX.Y.Z` tag on the remote (`.claude/skills/create-client-challenge/scripts/latest-tag.sh`). Never trust a version number written in a doc; never build a client from a branch.
+- Do not stop to report progress or to re-confirm approved decisions. Batch questions and blockers into one message; continue with independent work while something is blocked.
+- Protection before exposure: a new Vercel project gets Vercel Authentication (All Deployments) and the production-ignoring build step in the same call that creates it, before any Git link or deployment. Env vars: Preview only.
+- Secrets never pass through chat, files, commits, logs or tool parameters. Or pastes them in Vercel; Claude only lists their names.
+- Never bypass a permission prompt, deny rule or auto-mode classifier block. Record it as a blocker instead.
+- Template-repo writes (this repo): work on a branch; before pushing, re-check `main` and tags with `git ls-remote` and stop if another session changed them. Merging to `main` or tagging needs Or's explicit approval, except documentation/agent-config changes he explicitly asked to land.
+
 ## Operational rules
 - Read MASTER_PROMPT.md, TECH_SPEC.md and QA_CHECKLIST.md before significant changes.
 - Do not ask repetitive questions. Ask only about critical missing inputs that prevent the requested action.

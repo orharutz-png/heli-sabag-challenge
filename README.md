@@ -1,4 +1,6 @@
-# Challenge Factory — תשתית אתרי אתגר (v1.1.1)
+# Challenge Factory — תשתית אתרי אתגר
+
+> הגרסה המאושרת = התג האחרון במאגר. הקמת לקוח חדש: "בונים אתגר חדש" → `.claude/skills/create-client-challenge/` · מדיניות: `ops/AUTONOMY_POLICY.md` · ידע ולקחים: `ops/KNOWLEDGE_BASE.md`
 
 אתר עצמאי ופשוט לאתגר דיגיטלי: **נחיתה + הרשמה → דף תודה → פורטל ימים מתוזמן**. לקוח אחד = פרויקט אחד = `client.config.ts` אחד.
 

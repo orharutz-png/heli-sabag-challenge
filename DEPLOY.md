@@ -8,6 +8,7 @@
 - מתאים לתוכנית אחסון בסיסית. ב-Vercel יש לוודא שהתוכנית מתאימה לשימוש מסחרי: Hobby מיועדת לשימוש לא-מסחרי.
 
 ## Preview — חשוב לדעת לפני פריסה ראשונה ב-Vercel
+- **הדרך הבטוחה (נבדקה ברותם):** יוצרים את הפרויקט בקריאה אחת עם `ssoProtection: { deploymentType: "all" }` ו-`commandForIgnoringBuildStep: '[ "$VERCEL_ENV" = "production" ]'`, ורק אחר כך מחברים Git או פורסים. כך פריסת ה-Production הראשונה מבוטלת לפני בנייה (CANCELED).
 - **הפריסה הראשונה תמיד מסומנת Production.** כך קורה בייבוא מ-Git, ב-`vercel deploy` בלי `--prod` ובפריסה מענף שאינו ענף הייצור. אין דרך לעקוף את זה ([תיעוד](https://vercel.com/docs/deployments/environments#first-deployment)). רק מהפריסה השנייה ואילך, ענף שאינו ענף הייצור ו-`vercel` בלי `--prod` יוצרים Preview.
 - **להשאיר את הפריסה הראשונה פרטית:** לפני הפריסה הראשונה מגדירים Deployment Protection = **All Deployments** עם **Vercel Authentication**, בברירת המחדל של הצוות או בפרויקט. ההגדרה זמינה בחינם בכל התוכניות ([תיעוד](https://vercel.com/docs/deployment-protection)), והיא מגינה על כל הכתובות, כולל כתובת ה-Production, כך שרק משתמשי Vercel עם הרשאה נכנסים.
 - **פריסות Preview:** הקוד נדחף לענף `preview`, וכל דחיפה יוצרת Preview. משתני הסביבה מוגדרים בסביבת **Preview** בלבד.
@@ -15,7 +16,7 @@
 - **שינוי הגנה** הוא הגדרת אבטחה, ולכן בעל החשבון מבצע אותו בעצמו.
 
 ## צ'קליסט הקמה ללקוח חדש (נבדק בפיילוט הראשון)
-1. **GitHub:** משכפלים **רק** את מאגר התבנית `challenge-factory-template`, בתג הגרסה האחרונה (`git clone --branch v1.1.1 …`). לא משכפלים את הפיילוט ולא אתר של לקוח אחר. יוצרים מאגר פרטי חדש `<clientId>-challenge` ודוחפים אליו את `main` ואת `preview`. את אפליקציית Vercel ל-GitHub מתקינים עם **Only select repositories** ומוסיפים רק את מאגר הלקוח.
+1. **GitHub:** משכפלים **רק** את מאגר התבנית `challenge-factory-template`, בתג הגרסה האחרונה (`git clone --branch "$(latest-tag.sh)" …` — הסקריפט ב-`.claude/skills/create-client-challenge/scripts/`). לא משכפלים את הפיילוט ולא אתר של לקוח אחר. יוצרים מאגר פרטי חדש `<clientId>-challenge` ודוחפים אליו את `main` ואת `preview`. את אפליקציית Vercel ל-GitHub מתקינים עם **Only select repositories** ומוסיפים רק את מאגר הלקוח.
 2. **Google:** הפרויקט `challenge-sites` משותף למפעיל. **לכל לקוח** יוצרים:
    - Service Account חדש בשם `sheets-<clientId>`, **בלי Roles**, עם מפתח JSON משלו.
    - גיליון חדש, ששותף עם כתובת ה-Service Account הזה בלבד, בהרשאת Editor.
