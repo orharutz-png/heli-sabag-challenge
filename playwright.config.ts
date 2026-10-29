@@ -37,6 +37,7 @@ export default defineConfig({
     /** The client layer contract: this repo's own landing + client.config.ts. */
     { name: "client-contract", testMatch: /client\.contract\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3105" } },
     { name: "progress", testMatch: /progress\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3106" } },
+    { name: "noportal", testMatch: /noportal\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3107" } },
   ],
   webServer: [
     server("demo-free", 3100),
@@ -48,6 +49,8 @@ export default defineConfig({
     },
     server("demo-blocks", 3104),
     server("demo-progress", 3106),
+    // v1.3: portal off. Real time (no x-test-now needed) and NO PORTAL_PASSWORD, as in a portal-less deployment.
+    { ...server("demo-noportal", 3107), env: { ...common, CONFIG_PROFILE: "demo-noportal", PORTAL_PASSWORD: "" } },
     // Contract runs on real time (APP_ENV=preview disables x-test-now) against the client profile.
     { ...server("client", 3105), env: { ...common, APP_ENV: "preview", CONFIG_PROFILE: "client" } },
   ],

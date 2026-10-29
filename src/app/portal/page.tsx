@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import { getConfig } from "@/server/config";
 import { serverNow } from "@/server/clock";
 import { portalAccess } from "@/server/portal";
@@ -183,6 +184,7 @@ function dayBody(day: PortalDay, scope: string, notice: string, v12: V12) {
 
 export default async function PortalPage() {
   const cfg = getConfig();
+  if (!cfg.portalEnabled) notFound(); // v1.3: no portal for this client
   const now = await serverNow();
   const access = portalAccess(cfg, (await cookies()).get(PORTAL_COOKIE)?.value, now);
 

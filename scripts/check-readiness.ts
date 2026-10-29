@@ -9,9 +9,10 @@ import demoPaid from "../config/demos/demo-paid.config";
 import demoManual from "../config/demos/demo-manual.config";
 import demoBlocks from "../config/demos/demo-blocks.config";
 import demoProgress from "../config/demos/demo-progress.config";
+import demoNoPortal from "../config/demos/demo-noportal.config";
 import { resolveConfig, ConfigError } from "../src/config/resolve";
 
-const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress } as const;
+const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress, "demo-noportal": demoNoPortal } as const;
 const profile = (process.env.CONFIG_PROFILE ?? "client") as keyof typeof profiles;
 const e = process.env;
 const blockers: string[] = [];
@@ -34,8 +35,13 @@ for (const [name, doc] of [["Privacy policy", cfg.legal.privacy], ["Terms of use
 if (!cfg.whatsapp.groupUrl) blockers.push("WhatsApp group link missing");
 if (!cfg.schedule.datesConfirmed) blockers.push("Challenge dates not confirmed (schedule.datesConfirmed = false; opensAt values are placeholders)");
 if (e.APP_ENV !== "production") blockers.push(`APP_ENV is "${e.APP_ENV ?? "development"}" (must be production)`);
-if (!e.PORTAL_PASSWORD || e.PORTAL_PASSWORD.length < 8) blockers.push("PORTAL_PASSWORD missing or shorter than 8");
-if (!e.SESSION_SECRET || e.SESSION_SECRET.length < 32) blockers.push("SESSION_SECRET missing or shorter than 32");
+if (cfg.portalEnabled) {
+  if (!e.PORTAL_PASSWORD || e.PORTAL_PASSWORD.length < 8) blockers.push("PORTAL_PASSWORD missing or shorter than 8");
+} else {
+  notes.push("Portal disabled (portalEnabled: false): /portal and /api/portal/* return 404; PORTAL_PASSWORD not needed");
+  if (e.PORTAL_PASSWORD) notes.push("PORTAL_PASSWORD is set but unused — remove it from this environment");
+}
+if (!e.SESSION_SECRET || e.SESSION_SECRET.length < 32) blockers.push("SESSION_SECRET missing or shorter than 32 (signs the thank-you receipt, needed even without a portal)");
 if (e.SHEETS_MODE !== "google") blockers.push("SHEETS_MODE must be google");
 else if (!e.GOOGLE_SHEETS_SPREADSHEET_ID || !e.GOOGLE_SERVICE_ACCOUNT_EMAIL || !e.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY) blockers.push("Google Sheets credentials incomplete");
 else notes.push("Google Sheets configured — verify a real test registration lands in the right tab");

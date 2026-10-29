@@ -6,11 +6,13 @@ import { portalPassword, SetupBlockedError } from "@/server/env";
 import { safeEqualStrings } from "@/server/signing";
 import { createPortalSession, cookieOptions, PORTAL_COOKIE } from "@/server/session";
 import { clientIp, isSameOrigin, jsonError, logEvent } from "@/server/http";
+import { portalDisabledResponse } from "@/server/portal";
 import { isRateLimited, rateLimit } from "@/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  if (!getConfig().portalEnabled) return portalDisabledResponse();
   if (!isSameOrigin(req)) return jsonError(403, "bad_origin", "הבקשה נדחתה");
   // Only FAILED attempts count, so many participants behind one network can still log in.
   const ip = clientIp(req);

@@ -25,13 +25,17 @@ function Status({ icon, title, text, children }: { icon: string; title: string; 
 }
 
 function Access({ cfg }: { cfg: ResolvedConfig }) {
-  let password: string | null = null;
-  try {
-    password = portalPassword();
-  } catch (e) {
-    if (!(e instanceof SetupBlockedError)) throw e;
-  }
   const T = cfg.thankYou;
+  const portalOn = cfg.portalEnabled;
+  // v1.3: with the portal off the password is never read, so it can't reach the HTML.
+  let password: string | null = null;
+  if (portalOn) {
+    try {
+      password = portalPassword();
+    } catch (e) {
+      if (!(e instanceof SetupBlockedError)) throw e;
+    }
+  }
   const whatsapp = cfg.whatsapp.groupUrl ? (
     <a className="btn btn-whatsapp btn-block" href={cfg.whatsapp.groupUrl} target="_blank" rel="noopener noreferrer">{T.whatsappLabel}</a>
   ) : T.whatsappPendingText ? (
@@ -40,13 +44,14 @@ function Access({ cfg }: { cfg: ResolvedConfig }) {
   ) : (
     <div className="alert alert-error">קישור קבוצת ה-WhatsApp ממתין להגדרה</div>
   );
-  const portal = (
+  const portal = portalOn ? (
     <>
-      <Link className="btn btn-primary btn-block" href="/portal">{T.portalLabel}</Link>
+      {/* portalLabel/passwordLabel are required by the schema while the portal is enabled. */}
+      <Link className="btn btn-primary btn-block" href="/portal">{T.portalLabel!}</Link>
       {password ? (
         <div className="secret">
           <div>
-            <div className="form-note">{T.passwordLabel}</div>
+            <div className="form-note">{T.passwordLabel!}</div>
             <code data-testid="portal-password">{password}</code>
           </div>
           <CopyButton value={password} />
@@ -55,7 +60,7 @@ function Access({ cfg }: { cfg: ResolvedConfig }) {
         <div className="alert alert-error">סיסמת הפורטל ממתינה להגדרה</div>
       )}
     </>
-  );
+  ) : null;
 
   // v1.0 layout when no step copy is configured.
   if (!T.whatsappText && !T.portalText && !T.nextStep) {
@@ -73,10 +78,12 @@ function Access({ cfg }: { cfg: ResolvedConfig }) {
           {T.whatsappText && <p>{T.whatsappText}</p>}
           {whatsapp}
         </li>
-        <li className="ty-step">
-          {T.portalText && <p>{T.portalText}</p>}
-          {portal}
-        </li>
+        {portal && (
+          <li className="ty-step">
+            {T.portalText && <p>{T.portalText}</p>}
+            {portal}
+          </li>
+        )}
         {T.nextStep && (
           <li className="ty-step">
             <h2 className="ty-step-title">{T.nextStep.title}</h2>

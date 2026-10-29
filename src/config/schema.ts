@@ -155,6 +155,12 @@ export const clientConfigSchema = z
         .nullable()
         .default(null),
     }),
+    /**
+     * v1.3: false = this challenge has no participant portal (e.g. a live Zoom challenge run through WhatsApp).
+     * /portal and every /api/portal/* route return 404, the thank-you page shows no portal link or password,
+     * and PORTAL_PASSWORD is not needed. Default true (v1.2 behaviour, unchanged).
+     */
+    portalEnabled: z.boolean().default(true),
     /** Whether landing copy is client-approved or a draft awaiting approval (draft = production blocker). */
     copyStatus: z.enum(["client_approved", "draft_pending_approval"]),
     landing: z.object({
@@ -226,8 +232,9 @@ export const clientConfigSchema = z
       title: nonEmpty,
       text: z.string(),
       whatsappLabel: nonEmpty,
-      portalLabel: nonEmpty,
-      passwordLabel: nonEmpty,
+      /** Required when portalEnabled (default); unused and optional when portalEnabled: false. */
+      portalLabel: nonEmpty.optional(),
+      passwordLabel: nonEmpty.optional(),
       pendingPaymentTitle: nonEmpty,
       pendingPaymentText: z.string(),
       manualPendingTitle: nonEmpty,
@@ -251,7 +258,8 @@ export const clientConfigSchema = z
       /** null = not provided yet (production blocker). */
       groupUrl: z
         .string()
-        .regex(/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/, "Must be a https://chat.whatsapp.com/... invite link")
+        // v1.3: optional share parameters (?s=…&p=…) as WhatsApp generates them; letters, digits, = & _ . - only.
+        .regex(/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+(\?[A-Za-z0-9_.\-]+=[A-Za-z0-9_.\-]*(&[A-Za-z0-9_.\-]+=[A-Za-z0-9_.\-]*)*)?$/, "Must be a https://chat.whatsapp.com/... invite link")
         .nullable(),
     }),
     portal: z.object({
@@ -334,6 +342,11 @@ export const clientConfigSchema = z
     }),
   })
   .superRefine((cfg, ctx) => {
+    if (cfg.portalEnabled) {
+      for (const k of ["portalLabel", "passwordLabel"] as const) {
+        if (!cfg.thankYou[k]) ctx.addIssue({ code: "custom", path: ["thankYou", k], message: `thankYou.${k} is required while the portal is enabled` });
+      }
+    }
     if (cfg.registration.mode === "paid" && !cfg.registration.paid) {
       ctx.addIssue({ code: "custom", path: ["registration", "paid"], message: "Paid mode requires registration.paid settings" });
     }

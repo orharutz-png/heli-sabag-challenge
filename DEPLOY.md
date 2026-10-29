@@ -26,7 +26,7 @@
 4. **ייבוא המאגר:** הפריסה הראשונה תמיד Production, ולכן מבצעים אותה **בלי משתני סביבה** ועם נתוני דמו בלבד. מבחוץ מוודאים שכל כתובת מחזירה הפניה (302) לדף ההתחברות של Vercel.
 5. **משתני סביבה, בסביבת Preview בלבד:**
    - Config (לא סודי): `APP_ENV=preview`, `CONFIG_PROFILE`, `SHEETS_MODE=google`, `GOOGLE_SHEETS_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`.
-   - Secret: `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `PORTAL_PASSWORD`, `SESSION_SECRET`. **ערכים חדשים לכל לקוח**: לא מעתיקים מהפיילוט או מלקוח אחר. במפתח Google אפשר להדביק את כל תוכן קובץ ה-JSON.
+   - Secret: `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `PORTAL_PASSWORD` (רק כשיש פורטל — לא ב-`portalEnabled: false`), `SESSION_SECRET`. **ערכים חדשים לכל לקוח**: לא מעתיקים מהפיילוט או מלקוח אחר. במפתח Google אפשר להדביק את כל תוכן קובץ ה-JSON.
    - **מלכודת:** בטופס ההוספה ברירת המחדל היא **Production**. מבטלים אותה ומסמנים רק Preview. אחר כך בודקים ברשימה שבעמודת הסביבה מופיע Preview בכל השורות.
    - שינוי סביבה של משתנה Secret קיים: Edit → Environments, בלי לגעת בשדה הערך. הערך נשמר.
 6. **פריסת Preview:** דוחפים commit לענף `preview`. **לא** לוחצים "Redeploy" בהודעה שקופצת אחרי שינוי משתנים, כי הוא פורס Production.

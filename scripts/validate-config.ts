@@ -8,9 +8,10 @@ import demoPaid from "../config/demos/demo-paid.config";
 import demoManual from "../config/demos/demo-manual.config";
 import demoBlocks from "../config/demos/demo-blocks.config";
 import demoProgress from "../config/demos/demo-progress.config";
+import demoNoPortal from "../config/demos/demo-noportal.config";
 import { resolveConfig, ConfigError } from "../src/config/resolve";
 
-const all = { "client.config.ts": clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress };
+const all = { "client.config.ts": clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress, "demo-noportal": demoNoPortal };
 let failed = false;
 for (const [name, cfg] of Object.entries(all)) {
   try {

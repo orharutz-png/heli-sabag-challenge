@@ -3,7 +3,7 @@ import path from "node:path";
 import { cookies } from "next/headers";
 import { getConfig } from "@/server/config";
 import { nowFromRequest } from "@/server/clock";
-import { portalAccess } from "@/server/portal";
+import { portalAccess, portalDisabledResponse } from "@/server/portal";
 import { PORTAL_COOKIE } from "@/server/session";
 import { isDayOpen } from "@/lib/schedule";
 import { jsonError } from "@/server/http";
@@ -15,8 +15,9 @@ const TYPES: Record<string, string> = { ".pdf": "application/pdf", ".txt": "text
 
 /** Protected files: served only to a valid session, only after the day opened, only before closure. */
 export async function GET(req: Request, ctx: { params: Promise<{ dayId: string; fileId: string }> }) {
-  const { dayId, fileId } = await ctx.params;
   const cfg = getConfig();
+  if (!cfg.portalEnabled) return portalDisabledResponse();
+  const { dayId, fileId } = await ctx.params;
   const now = nowFromRequest(req);
   const access = portalAccess(cfg, (await cookies()).get(PORTAL_COOKIE)?.value, now);
   if (access !== "granted") return jsonError(access === "closed" ? 403 : 401, access, "אין גישה");
