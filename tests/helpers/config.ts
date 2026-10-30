@@ -4,6 +4,7 @@ import demoManual from "../../config/demos/demo-manual.config";
 import demoBlocks from "../../config/demos/demo-blocks.config";
 import demoProgress from "../../config/demos/demo-progress.config";
 import demoNoPortal from "../../config/demos/demo-noportal.config";
+import demoPrelaunch from "../../config/demos/demo-prelaunch.config";
 import { resolveConfig } from "@/config/resolve";
 import type { ClientConfigInput } from "@/config/schema";
 
@@ -13,7 +14,8 @@ export const manualCfg = () => resolveConfig(demoManual);
 export const blocksCfg = () => resolveConfig(demoBlocks);
 export const progressCfg = () => resolveConfig(demoProgress);
 export const noPortalCfg = () => resolveConfig(demoNoPortal);
-export const raw = { free: demoFree, paid: demoPaid, manual: demoManual, blocks: demoBlocks, progress: demoProgress, noPortal: demoNoPortal };
+export const prelaunchCfg = () => resolveConfig(demoPrelaunch);
+export const raw = { free: demoFree, paid: demoPaid, manual: demoManual, blocks: demoBlocks, progress: demoProgress, noPortal: demoNoPortal, prelaunch: demoPrelaunch };
 
 export function withChanges(base: ClientConfigInput, fn: (c: ClientConfigInput) => void): ClientConfigInput {
   const copy = structuredClone(base);

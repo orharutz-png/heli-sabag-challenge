@@ -16,6 +16,7 @@ export async function GET(req: Request) {
   const receipt = readRegistrationReceipt((await cookies()).get(REG_COOKIE)?.value, cfg.challenge.cohortId, now.getTime());
   if (!receipt) return jsonError(401, "no_registration", "לא נמצאה הרשמה");
   if (!rateLimit(`status:${receipt.rid}`, 40, 10 * 60_000).ok) return jsonError(429, "rate_limited", "נסו שוב מאוחר יותר");
+  if (receipt.m === "pre") return NextResponse.json({ ok: true, status: "pre_registered" });
   if (receipt.m !== "paid") return NextResponse.json({ ok: true, status: receipt.m === "free" ? "free" : "pending_manual_verification" });
   try {
     const row = await getSheet().findById(cfg.challenge.sheetTabName, receipt.rid);

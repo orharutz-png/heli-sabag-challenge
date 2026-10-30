@@ -205,6 +205,18 @@ export const clientConfigSchema = z
     registration: z.object({
       mode: z.enum(["free", "paid"]),
       paid: paidSettings.nullable().default(null),
+      /**
+       * v1.4: pre-registration (waitlist) before the challenge opens for sale/registration.
+       * enabled = the form collects leads only: rows are saved with payment_status "pre_registered",
+       * no payment provider is called (checkout, mock and webhooks are closed), the portal is closed
+       * (same as portalEnabled: false) and the thank-you page shows only thankYouTitle/thankYouText —
+       * never WhatsApp, portal or password. The form ignores schedule.registrationClosesAt while enabled.
+       * Turn it off to open the real registration; pre_registered rows stay in the sheet.
+       */
+      preRegistration: z
+        .object({ enabled: z.boolean(), thankYouTitle: nonEmpty, thankYouText: z.string() })
+        .nullable()
+        .default(null),
       /** Optional separate consent checkboxes (no extra contact fields). */
       consents: z
         .array(

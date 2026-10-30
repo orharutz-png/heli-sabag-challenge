@@ -7,7 +7,7 @@ import { z } from "zod";
  */
 const schema = z.object({
   APP_ENV: z.enum(["development", "test", "preview", "production"]).default("development"),
-  CONFIG_PROFILE: z.enum(["client", "demo-free", "demo-paid", "demo-manual", "demo-blocks", "demo-progress", "demo-noportal"]).default("client"),
+  CONFIG_PROFILE: z.enum(["client", "demo-free", "demo-paid", "demo-manual", "demo-blocks", "demo-progress", "demo-noportal", "demo-prelaunch"]).default("client"),
   PORTAL_PASSWORD: z.string().optional(),
   SESSION_SECRET: z.string().optional(),
   SHEETS_MODE: z.enum(["mock", "google"]).default("mock"),

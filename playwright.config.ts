@@ -38,6 +38,7 @@ export default defineConfig({
     { name: "client-contract", testMatch: /client\.contract\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3105" } },
     { name: "progress", testMatch: /progress\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3106" } },
     { name: "noportal", testMatch: /noportal\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3107" } },
+    { name: "prelaunch", testMatch: /prelaunch\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3108" } },
   ],
   webServer: [
     server("demo-free", 3100),
@@ -51,6 +52,8 @@ export default defineConfig({
     server("demo-progress", 3106),
     // v1.3: portal off. Real time (no x-test-now needed) and NO PORTAL_PASSWORD, as in a portal-less deployment.
     { ...server("demo-noportal", 3107), env: { ...common, CONFIG_PROFILE: "demo-noportal", PORTAL_PASSWORD: "" } },
+    // v1.4: pre-registration. PORTAL_PASSWORD and the mock secret ARE set, to prove neither is reachable.
+    server("demo-prelaunch", 3108),
     // Contract runs on real time (APP_ENV=preview disables x-test-now) against the client profile.
     { ...server("client", 3105), env: { ...common, APP_ENV: "preview", CONFIG_PROFILE: "client" } },
   ],

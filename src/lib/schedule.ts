@@ -1,11 +1,11 @@
-import type { ResolvedConfig, ResolvedDay } from "@/config/resolve";
+import { isPreRegistration, type ResolvedConfig, type ResolvedDay } from "@/config/resolve";
 
 /** Unlock rule: a day is open at exactly opensAt and after (>=). */
 export const isDayOpen = (day: ResolvedDay, now: Date) => now.getTime() >= day.opensAtDate.getTime();
 
-/** Registration is open strictly before registrationClosesAt. */
+/** Registration is open strictly before registrationClosesAt. v1.4: pre-registration has no deadline. */
 export const isRegistrationOpen = (cfg: ResolvedConfig, now: Date) =>
-  now.getTime() < cfg.resolvedSchedule.registrationClosesAt.getTime();
+  isPreRegistration(cfg) || now.getTime() < cfg.resolvedSchedule.registrationClosesAt.getTime();
 
 /** Portal is closed at exactly portalClosesAt and after. null = never closes. */
 export const isPortalClosed = (cfg: ResolvedConfig, now: Date) =>

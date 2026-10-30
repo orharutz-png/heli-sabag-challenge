@@ -1,5 +1,5 @@
 import "server-only";
-import type { ResolvedConfig } from "@/config/resolve";
+import { isPreRegistration, type ResolvedConfig } from "@/config/resolve";
 import { env, SetupBlockedError } from "../env";
 import { mockProvider } from "./mock";
 import { manualProvider } from "./manual";
@@ -13,6 +13,8 @@ import type { PaymentProviderAdapter } from "./types";
 export function getPaymentAdapter(cfg: ResolvedConfig): PaymentProviderAdapter {
   const paid = cfg.registration.paid;
   if (!paid) throw new SetupBlockedError("payments", "Challenge is free — no payment adapter");
+  // v1.4: no checkout, mock or webhook can run while the form only collects pre-registrations.
+  if (isPreRegistration(cfg)) throw new SetupBlockedError("payments", "Pre-registration only — payments are closed");
   let adapter: PaymentProviderAdapter;
   switch (paid.provider) {
     case "mock":

@@ -38,7 +38,7 @@ export async function Registration({
   }
   const paid = cfg.registration.paid;
   return (
-    <div className={className} id="register" data-testid="registration">
+    <div className={className} id="register" data-testid="registration" data-mode={cfg.registration.preRegistration?.enabled ? "pre-registration" : cfg.registration.mode}>
       {heading && <H style={{ whiteSpace: "pre-line" }}>{heading}</H>}
       {description && <p>{description}</p>}
       {paid && (

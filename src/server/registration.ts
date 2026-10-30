@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import type { ResolvedConfig } from "@/config/resolve";
+import { isPreRegistration, type ResolvedConfig } from "@/config/resolve";
 import { isRegistrationOpen } from "@/lib/schedule";
 import { registrationInputSchema } from "@/lib/registration-input";
 import type { RegistrationRow, RegistrationSheet } from "./sheets/types";
@@ -12,15 +12,15 @@ export type RegisterResult =
   | {
       ok: true;
       registrationId: string;
-      mode: "free" | "paid" | "manual";
+      mode: "free" | "paid" | "manual" | "pre";
       redirectUrl: string;
       /** Server-side only (logs): true for any repeat (double submit OR existing email). Never sent to the browser. */
       duplicate: boolean;
     }
   | { ok: false; status: number; code: string; message: string; fieldErrors?: Record<string, string> };
 
-const g = globalThis as unknown as { __cfReqKeys?: Map<string, { rid: string; exp: number; redirectUrl: string; mode: "free" | "paid" | "manual" }> };
-const recentKeys = (g.__cfReqKeys ??= new Map()) as Map<string, { rid: string; exp: number; redirectUrl: string; mode: "free" | "paid" | "manual" }>;
+const g = globalThis as unknown as { __cfReqKeys?: Map<string, { rid: string; exp: number; redirectUrl: string; mode: "free" | "paid" | "manual" | "pre" }> };
+const recentKeys = (g.__cfReqKeys ??= new Map()) as Map<string, { rid: string; exp: number; redirectUrl: string; mode: "free" | "paid" | "manual" | "pre" }>;
 
 /**
  * Registration flow (all checks server-side):
@@ -28,6 +28,7 @@ const recentKeys = (g.__cfReqKeys ??= new Map()) as Map<string, { rid: string; e
  *  - validates name/phone/email + required consents, honeypot
  *  - free: dedupe by email inside the cohort tab, append, then thank-you
  *  - paid: ALWAYS save the lead first (pending), then hand off to checkout
+ *  - v1.4 pre-registration: dedupe by email like free, status pre_registered, no checkout, no access
  * Nothing reports success unless the sheet write succeeded.
  *
  * Privacy (v1.1): the response NEVER reveals whether an email was already registered or paid.
@@ -74,7 +75,9 @@ export async function register(
   await withLock(`tab:${tab}`, () => deps.sheet.ensureTab(tab));
 
   const isPaid = cfg.registration.mode === "paid";
-  const mode: "free" | "paid" | "manual" = !isPaid ? "free" : deps.adapter?.automatic ? "paid" : "manual";
+  // v1.4: pre-registration = lead only. Never touches a payment adapter, one row per email (like free).
+  const isPre = isPreRegistration(cfg);
+  const mode: "free" | "paid" | "manual" | "pre" = isPre ? "pre" : !isPaid ? "free" : deps.adapter?.automatic ? "paid" : "manual";
 
 
   const consentRecord = cfg.registration.consents
@@ -89,15 +92,15 @@ export async function register(
     phone: input.phone,
     email: input.email,
     challenge_type: isPaid ? "paid" : "free",
-    payment_status: !isPaid ? "free" : mode === "paid" ? "pending_payment" : "pending_manual_verification",
-    payment_provider: isPaid ? deps.adapter!.id : "",
+    payment_status: isPre ? "pre_registered" : !isPaid ? "free" : mode === "paid" ? "pending_payment" : "pending_manual_verification",
+    payment_provider: isPaid && !isPre ? deps.adapter!.id : "",
     transaction_id: "",
     payment_verified_at: "",
     consent_record: consentRecord ? `${consentRecord}@${deps.now.toISOString()}` : "",
   };
 
   const lock = deps.lock ?? withLock;
-  if (isPaid) {
+  if (isPaid && !isPre) {
     // Each checkout attempt is its own row with its own id (an attempt can't be hijacked by someone
     // who only knows the email). Privacy: the visitor is NOT told that an email already paid — that
     // would let anyone check whether an address is registered. Instead the server detects it:
@@ -114,7 +117,12 @@ export async function register(
       logEvent("paid_repeat_attempt_unpaid", { registrationId: row.registration_id, priorAttempts: previous.length });
     }
   } else {
-    const winner = await lock(`reg:${tab}:${input.email}`, () => saveFreeOnce(deps.sheet, tab, row));
+    // Free and pre-registration are deduplicated separately: a pre-registered email can still register
+    // for real once the registration opens (its pre_registered row is kept, never changed).
+    const counts = isPre
+      ? (r: RegistrationRow) => r.payment_status === "pre_registered"
+      : (r: RegistrationRow) => r.payment_status !== "duplicate" && r.payment_status !== "pre_registered";
+    const winner = await lock(`reg:${tab}:${input.email}`, () => saveFreeOnce(deps.sheet, tab, row, counts));
     if (winner) {
       if (input.requestKey) recentKeys.set(input.requestKey, { rid: winner.registration_id, mode, redirectUrl: "/thank-you", exp: nowMs + 10 * 60_000 });
       return { ok: true, registrationId: winner.registration_id, mode, redirectUrl: "/thank-you", duplicate: true };
@@ -122,7 +130,7 @@ export async function register(
   }
 
   let redirectUrl = "/thank-you";
-  if (isPaid) {
+  if (isPaid && !isPre) {
     const paid = cfg.registration.paid!;
     const checkout = await deps.adapter!.createCheckout({
       registrationId: row.registration_id,
@@ -150,15 +158,20 @@ export async function register(
  * its own fresh row "duplicate" (never deletes anything) and returns the winner's registration.
  * Returns the existing/winning row, or null when our row is the registration.
  */
-async function saveFreeOnce(sheet: RegistrationSheet, tab: string, row: RegistrationRow): Promise<RegistrationRow | null> {
+async function saveFreeOnce(
+  sheet: RegistrationSheet,
+  tab: string,
+  row: RegistrationRow,
+  counts: (r: RegistrationRow) => boolean,
+): Promise<RegistrationRow | null> {
   const before = await sheet.findAllByEmail(tab, row.email);
-  const existing = before.find((r) => r.payment_status !== "duplicate");
+  const existing = before.find(counts);
   if (existing) return existing;
 
   await sheet.append(tab, row);
 
   const after = await sheet.findAllByEmail(tab, row.email);
-  const winner = after.find((r) => r.payment_status !== "duplicate");
+  const winner = after.find(counts);
   if (!winner || winner.registration_id === row.registration_id) return null;
   try {
     await sheet.updatePayment(tab, row.registration_id, { payment_status: "duplicate", transaction_id: "", payment_verified_at: "" });

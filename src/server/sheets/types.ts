@@ -15,6 +15,8 @@ export const SHEET_COLUMNS = [
 
 export type PaymentStatus =
   | "free"
+  /** v1.4: lead collected while registration.preRegistration is enabled. No payment, no access. */
+  | "pre_registered"
   | "pending_payment"
   | "pending_manual_verification"
   | "paid"

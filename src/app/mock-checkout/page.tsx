@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getConfig } from "@/server/config";
 import { env } from "@/server/env";
+import { isPreRegistration } from "@/config/resolve";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
@@ -8,7 +9,7 @@ export const metadata = { robots: { index: false, follow: false } };
 /** DEVELOPMENT/TEST ONLY — stands in for the provider's hosted checkout page. */
 export default async function MockCheckout({ searchParams }: { searchParams: Promise<{ rid?: string }> }) {
   const cfg = getConfig();
-  if (env().APP_ENV === "production" || cfg.registration.paid?.provider !== "mock") notFound();
+  if (env().APP_ENV === "production" || cfg.registration.paid?.provider !== "mock" || isPreRegistration(cfg)) notFound();
   const { rid = "" } = await searchParams;
   const paid = cfg.registration.paid;
   return (

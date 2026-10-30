@@ -14,6 +14,8 @@ export type LandingProps = {
   registration: {
     open: boolean;
     mode: "free" | "paid";
+    /** v1.4: true while the form collects pre-registrations only (no payment, no access yet). */
+    preRegistration: boolean;
     closesAt: string | null;
     price: { amount: number; currency: "ILS" | "USD" | "EUR" } | null;
   };

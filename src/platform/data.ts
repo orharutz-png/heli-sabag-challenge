@@ -2,6 +2,7 @@ import "server-only";
 import { getConfig } from "@/server/config";
 import { serverNow } from "@/server/clock";
 import { isRegistrationOpen, publicDays } from "@/lib/schedule";
+import { isPreRegistration } from "@/config/resolve";
 import type { LandingProps } from "./types";
 
 /**
@@ -21,6 +22,7 @@ export async function getLandingProps(): Promise<LandingProps> {
     registration: {
       open: isRegistrationOpen(cfg, now),
       mode: cfg.registration.mode,
+      preRegistration: isPreRegistration(cfg),
       closesAt: confirmed ? cfg.resolvedSchedule.registrationClosesAt.toISOString() : null,
       price: paid ? { amount: paid.price, currency: paid.currency } : null,
     },

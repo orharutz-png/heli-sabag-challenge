@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getConfig } from "@/server/config";
+import { isPreRegistration } from "@/config/resolve";
 import { getSheet } from "@/server/sheets";
 import { getPaymentAdapter } from "@/server/payments";
 import { register } from "@/server/registration";
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
   const pad = () => waitUntilElapsed(startedAt, env().REGISTRATION_MIN_RESPONSE_MS);
   try {
     const sheet = getSheet();
-    const adapter = cfg.registration.mode === "paid" ? getPaymentAdapter(cfg) : null;
+    const adapter = cfg.registration.mode === "paid" && !isPreRegistration(cfg) ? getPaymentAdapter(cfg) : null;
     const result = await register(cfg, body, { sheet, adapter, now, origin: new URL(req.url).origin });
     if (!result.ok) {
       logEvent("registration_rejected", { code: result.code });

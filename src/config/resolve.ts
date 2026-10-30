@@ -32,6 +32,9 @@ function toUtc(local: string, path: string, issues: string[]): Date | null {
   }
 }
 
+/** v1.4: true while the form collects pre-registrations only (no payment, no access). */
+export const isPreRegistration = (cfg: Pick<ResolvedConfig, "registration">) => cfg.registration.preRegistration?.enabled === true;
+
 /** Parse + validate + resolve times and video embeds. Throws ConfigError listing every problem. */
 export function resolveConfig(input: ClientConfigInput): ResolvedConfig {
   const parsed = clientConfigSchema.safeParse(input);
@@ -78,6 +81,8 @@ export function resolveConfig(input: ClientConfigInput): ResolvedConfig {
 
   return {
     ...cfg,
+    // v1.4: pre-registration closes the portal exactly like portalEnabled: false.
+    portalEnabled: cfg.portalEnabled && !cfg.registration.preRegistration?.enabled,
     days,
     resolvedSchedule: { registrationClosesAt: registrationClosesAt!, portalClosesAt },
   };

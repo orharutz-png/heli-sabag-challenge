@@ -10,9 +10,10 @@ import demoManual from "../config/demos/demo-manual.config";
 import demoBlocks from "../config/demos/demo-blocks.config";
 import demoProgress from "../config/demos/demo-progress.config";
 import demoNoPortal from "../config/demos/demo-noportal.config";
-import { resolveConfig, ConfigError } from "../src/config/resolve";
+import demoPrelaunch from "../config/demos/demo-prelaunch.config";
+import { resolveConfig, ConfigError, isPreRegistration } from "../src/config/resolve";
 
-const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress, "demo-noportal": demoNoPortal } as const;
+const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress, "demo-noportal": demoNoPortal, "demo-prelaunch": demoPrelaunch } as const;
 const profile = (process.env.CONFIG_PROFILE ?? "client") as keyof typeof profiles;
 const e = process.env;
 const blockers: string[] = [];
@@ -32,10 +33,14 @@ if (cfg.copyStatus !== "client_approved") blockers.push("Landing copy not approv
 for (const [name, doc] of [["Privacy policy", cfg.legal.privacy], ["Terms of use", cfg.legal.terms]] as const) {
   if (doc.status === "missing" || doc.status === "draft_pending_approval") blockers.push(`${name}: ${doc.status}`);
 }
-if (!cfg.whatsapp.groupUrl) blockers.push("WhatsApp group link missing");
-if (!cfg.schedule.datesConfirmed) blockers.push("Challenge dates not confirmed (schedule.datesConfirmed = false; opensAt values are placeholders)");
+const pre = isPreRegistration(cfg);
+if (pre) notes.push("PRE-REGISTRATION mode: leads only (pre_registered) — no payment, no portal, no WhatsApp link to visitors. Turn it off (and re-run this check) before opening the real registration.");
+if (!cfg.whatsapp.groupUrl) (pre ? notes : blockers).push("WhatsApp group link missing");
+if (!cfg.schedule.datesConfirmed) (pre ? notes : blockers).push("Challenge dates not confirmed (schedule.datesConfirmed = false; opensAt values are placeholders — not shown publicly)");
 if (e.APP_ENV !== "production") blockers.push(`APP_ENV is "${e.APP_ENV ?? "development"}" (must be production)`);
-if (cfg.portalEnabled) {
+if (pre) {
+  if (e.PORTAL_PASSWORD) notes.push("PORTAL_PASSWORD is set but unused while pre-registration is on — keep it out of Production until the portal opens");
+} else if (cfg.portalEnabled) {
   if (!e.PORTAL_PASSWORD || e.PORTAL_PASSWORD.length < 8) blockers.push("PORTAL_PASSWORD missing or shorter than 8");
 } else {
   notes.push("Portal disabled (portalEnabled: false): /portal and /api/portal/* return 404; PORTAL_PASSWORD not needed");
@@ -46,7 +51,9 @@ if (e.SHEETS_MODE !== "google") blockers.push("SHEETS_MODE must be google");
 else if (!e.GOOGLE_SHEETS_SPREADSHEET_ID || !e.GOOGLE_SERVICE_ACCOUNT_EMAIL || !e.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY) blockers.push("Google Sheets credentials incomplete");
 else notes.push("Google Sheets configured — verify a real test registration lands in the right tab");
 
-if (cfg.registration.mode === "paid") {
+if (cfg.registration.mode === "paid" && pre) {
+  notes.push(`Payments closed (pre-registration); provider "${cfg.registration.paid!.provider}" is not called. Verify a real provider before turning pre-registration off.`);
+} else if (cfg.registration.mode === "paid") {
   const p = cfg.registration.paid!.provider;
   if (p === "mock") blockers.push("Payment provider is the mock (not allowed in production)");
   else if (p === "manual") notes.push("Manual payment: the business verifies each payment and sends access itself");

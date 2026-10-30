@@ -116,6 +116,18 @@ export default async function ThankYouPage() {
     );
   }
 
+  if (receipt.m === "pre") {
+    // v1.4: a pre-registration never unlocks anything — no WhatsApp, portal or password, even after
+    // the registration opens. Same response for a new and a repeat pre-registration.
+    const pre = cfg.registration.preRegistration;
+    return (
+      <Status icon="✓" title={pre?.thankYouTitle ?? "הפרטים נשמרו"} text={pre?.thankYouText ?? "נעדכן אותך כשההרשמה תיפתח."}>
+        <Link className="btn btn-secondary" href="/">חזרה לדף הבית</Link>
+        <TrackEvent name="lead" id={receipt.rid} />
+      </Status>
+    );
+  }
+
   if (receipt.m === "free") {
     // Identical for a new and a repeat registration: the page must not reveal whether an email was already
     // registered. A repeat gets the same registration id, so Meta deduplicates it by eventID.
