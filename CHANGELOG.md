@@ -14,7 +14,7 @@
 - נבדק: `v1.2.1` נקי — `verify` (139) ו-`test:e2e` (46 עברו, 1 דילוג); הרצה יבשה של `bootstrap-client.sh` + `check:scope` (תופס שינוי בקוד משותף).
 
 ## v1.4.0 — 2026-10-30 — הרשמה מוקדמת (דף מכירה לפני פתיחת הסליקה)
-תואם לאחור: `registration.preRegistration` אופציונלי, ברירת מחדל `null`. אתר שלא מגדיר אותו מתנהג בדיוק כמו ב-v1.3.0 (כל בדיקות E2E הקודמות עברו ללא שינוי).
+תואם לאחור: `registration.preRegistration` אופציונלי, ברירת מחדל `null`. אתר שלא מגדיר אותו מקבל פלט **זהה** ל-v1.3.0 — נבדק בהשוואה בין שתי הגרסאות (דף נחיתה, משפטי, דף תודה לפני ואחרי הרשמה אמיתית, פורטל, mock-checkout, `/api/register`, `/api/registration/status`, קודי סטטוס) ב-demo-free, demo-paid, demo-manual, demo-noportal, demo-blocks, demo-progress. כל בדיקות E2E הקודמות עברו ללא שינוי.
 
 **`registration.preRegistration: { enabled: true, thankYouTitle, thankYouText }`**:
 - הטופס שומר ליד בלבד: `payment_status = pre_registered`, שורה אחת לכל אימייל, תשובה זהה לחדש ולחוזר.
