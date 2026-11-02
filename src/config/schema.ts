@@ -111,6 +111,20 @@ const paidSettings = z.object({
   provider: z.string().min(1),
   /** Required for "manual": the client's own external payment page. */
   manualCheckoutUrl: httpsUrl.nullable().default(null),
+  /**
+   * v1.5 — Grow fixed payment link ("manual" provider only): receive Grow's server notification
+   * ("קישור לעדכון מערכות מידע (שרת)") at /api/payments/grow/notify/<GROW_NOTIFY_TOKEN>.
+   * The notification is NOT signed, so it is recorded and linked to the registration for the business
+   * to confirm — it never marks a row as paid and never grants access.
+   */
+  growNotify: z
+    .object({
+      enabled: z.boolean().default(false),
+      /** Grow `paymentLinkProcessId` of the client's fixed link. When set, notifications for any other link are not linked to registrations. */
+      paymentLinkProcessId: z.string().regex(/^\d+$/).nullable().default(null),
+    })
+    .nullable()
+    .default(null),
 });
 
 export const clientConfigSchema = z
@@ -364,6 +378,9 @@ export const clientConfigSchema = z
     }
     if (cfg.registration.mode === "free" && cfg.registration.paid) {
       ctx.addIssue({ code: "custom", path: ["registration", "paid"], message: "Free mode must not define payment settings" });
+    }
+    if (cfg.registration.paid?.growNotify?.enabled && cfg.registration.paid.provider !== "manual") {
+      ctx.addIssue({ code: "custom", path: ["registration", "paid", "growNotify"], message: "growNotify is only for the \"manual\" provider (Grow fixed payment link)" });
     }
     if (cfg.registration.paid?.provider === "manual" && !cfg.registration.paid.manualCheckoutUrl) {
       ctx.addIssue({ code: "custom", path: ["registration", "paid", "manualCheckoutUrl"], message: "Manual provider requires manualCheckoutUrl" });

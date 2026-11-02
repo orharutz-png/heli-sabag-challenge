@@ -113,6 +113,47 @@ export class GoogleSheet implements RegistrationSheet {
     });
   }
 
+  private readyLogs = new Set<string>();
+
+  /** Column letter for a 1-based index (1 → A, 27 → AA). */
+  private col(n: number) {
+    let out = "";
+    for (let x = n; x > 0; x = Math.floor((x - 1) / 26)) out = String.fromCharCode(65 + ((x - 1) % 26)) + out;
+    return out;
+  }
+
+  async ensureLogTab(tab: string, headers: readonly string[]) {
+    if (this.readyLogs.has(tab)) return;
+    if (!(await this.tabExists(tab))) {
+      try {
+        await this.api(":batchUpdate", { method: "POST", body: JSON.stringify({ requests: [{ addSheet: { properties: { title: tab } } }] }) });
+      } catch (e) {
+        if (!(await this.tabExists(tab))) throw e;
+      }
+    }
+    const last = this.col(headers.length);
+    const head = await this.api<{ values?: string[][] }>(`/values/${this.range(tab, `A1:${last}1`)}`);
+    const current = head.values?.[0] ?? [];
+    if (current.length === 0) {
+      await this.api(`/values/${this.range(tab, `A1:${last}1`)}?valueInputOption=RAW`, { method: "PUT", body: JSON.stringify({ values: [[...headers]] }) });
+    } else if (current.join() !== headers.join()) {
+      throw new SheetError(`Tab "${tab}" exists with unexpected headers — refusing to write`);
+    }
+    this.readyLogs.add(tab);
+  }
+
+  async listLog(tab: string) {
+    const r = await this.api<{ values?: string[][] }>(`/values/${this.range(tab, "A2:ZZ")}`);
+    return r.values ?? [];
+  }
+
+  async appendLog(tab: string, values: string[]) {
+    await this.api(`/values/${this.range(tab, "A1")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+      method: "POST",
+      body: JSON.stringify({ values: [values] }),
+    });
+  }
+
   async updatePayment(tab: string, id: string, u: PaymentUpdate) {
     const ids = await this.api<{ values?: string[][] }>(`/values/${this.range(tab, "A:A")}`);
     const idx = (ids.values ?? []).findIndex((v) => v[0] === id);

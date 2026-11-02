@@ -12,6 +12,8 @@ const common = {
   PORTAL_PASSWORD: "e2e-portal-password",
   SESSION_SECRET: "e2e-session-secret-0123456789-abcdefghijklmnop",
   MOCK_PAYMENT_WEBHOOK_SECRET: "e2e-mock-webhook-secret",
+  // v1.5: set on EVERY profile, to prove the Grow endpoint stays 404 wherever growNotify is off or payments are closed.
+  GROW_NOTIFY_TOKEN: "e2eGrowNotifyToken0123456789abcdefXYZ",
 };
 const server = (profile: string, port: number) => ({
   command: `npx next start -p ${port}`,

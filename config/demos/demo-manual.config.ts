@@ -8,6 +8,12 @@ export default defineClientConfig({
   challenge: { ...paid.challenge, cohortId: "2026-10-demo-manual" },
   registration: {
     ...paid.registration,
-    paid: { ...paid.registration.paid!, provider: "manual", manualCheckoutUrl: "https://example.com/demo-payment-page" },
+    paid: {
+      ...paid.registration.paid!,
+      provider: "manual",
+      manualCheckoutUrl: "https://example.com/demo-payment-page",
+      // v1.5: Grow server notifications are recorded/linked only (endpoint 404 without GROW_NOTIFY_TOKEN).
+      growNotify: { enabled: true, paymentLinkProcessId: "12128" },
+    },
   },
 });

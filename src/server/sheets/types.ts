@@ -55,6 +55,14 @@ export interface RegistrationSheet {
   listAll(tab: string): Promise<RegistrationRow[]>;
   append(tab: string, row: RegistrationRow): Promise<void>;
   updatePayment(tab: string, registrationId: string, update: PaymentUpdate): Promise<void>;
+  /**
+   * v1.5: append-only log tabs (e.g. Grow payment notifications) next to the cohort tab.
+   * Create with these headers if missing; refuse to write if the tab has different headers.
+   */
+  ensureLogTab(tab: string, headers: readonly string[]): Promise<void>;
+  /** All data rows of a log tab (header excluded), in sheet order. */
+  listLog(tab: string): Promise<string[][]>;
+  appendLog(tab: string, values: string[]): Promise<void>;
 }
 
 export class SheetError extends Error {

@@ -56,7 +56,15 @@ if (cfg.registration.mode === "paid" && pre) {
 } else if (cfg.registration.mode === "paid") {
   const p = cfg.registration.paid!.provider;
   if (p === "mock") blockers.push("Payment provider is the mock (not allowed in production)");
-  else if (p === "manual") notes.push("Manual payment: the business verifies each payment and sends access itself");
+  else if (p === "manual") {
+    notes.push("Manual payment: the business verifies each payment and sends access itself");
+    const g = cfg.registration.paid!.growNotify;
+    if (g?.enabled) {
+      if (!e.GROW_NOTIFY_TOKEN || !/^[A-Za-z0-9]{32,128}$/.test(e.GROW_NOTIFY_TOKEN)) blockers.push("growNotify enabled but GROW_NOTIFY_TOKEN is missing or not 32–128 letters/digits");
+      else notes.push("Grow notifications ON (/api/payments/grow/notify/<token>): unsigned → recorded and linked only, never marks paid. Send one real test payment and check the log tab.");
+      if (!g.paymentLinkProcessId) notes.push("growNotify.paymentLinkProcessId not set — copy it from the first real notification in the log tab");
+    }
+  }
   else blockers.push(`Payment provider "${p}" has no verified adapter in this template`);
 }
 if (cfg.analytics.ga4MeasurementId || cfg.analytics.metaPixelId) notes.push(`Tracking: consentRequired=${cfg.analytics.consentRequired}`);

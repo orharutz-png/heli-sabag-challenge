@@ -13,6 +13,21 @@
 - `CLAUDE.md`, `MASTER_PROMPT.md`, `DEPLOY.md`, `README.md`: גרסת התבנית נקבעת דינמית (המסמכים הצביעו על v1.1.1); סדר יצירה בטוח בפרויקט Vercel.
 - נבדק: `v1.2.1` נקי — `verify` (139) ו-`test:e2e` (46 עברו, 1 דילוג); הרצה יבשה של `bootstrap-client.sh` + `check:scope` (תופס שינוי בקוד משותף).
 
+## v1.5.0 — טיוטה (ענף `feat/grow-link-webhook`, לא מתויג) — דיווחי שרת מלינק תשלום קבוע של Grow
+תואם לאחור: `registration.paid.growNotify` אופציונלי, ברירת מחדל `null`. בלעדיו, וכל עוד `GROW_NOTIFY_TOKEN` לא מוגדר, הנתיב החדש מחזיר 404 ושום דבר אחר לא משתנה.
+
+**`POST /api/payments/grow/notify/<GROW_NOTIFY_TOKEN>`** — לשדה "קישור לעדכון מערכות מידע (שרת)" בלינק התשלום של Grow.
+- פעיל רק כש: תשלום + `provider: "manual"` + `growNotify.enabled` + ההרשמה המוקדמת כבויה + טוקן נכון (השוואה בזמן קבוע). כל מצב אחר, ושיטות שאינן POST → 404 זהה.
+- מקבל JSON (`{err,status,data:{…}}` של Payment Links) ו-form-encoded (שטוח, `data[...]`, או `data` כמחרוזת JSON). גוף מעל 64KB → 413.
+- **ההודעה של Grow לא חתומה** (לפי התיעוד הרשמי), ולכן היא לעולם לא מסמנת `paid` ולא פותחת גישה. היא:
+  1. נרשמת בלשונית יומן נפרדת `<מחזור> · Grow` (append-only, RAW, בלי פרטי כרטיס או טוקנים), עם `verdict`, כתובת המקור וסימון אם היא ברשימת כתובות ה-IP ש-Grow מפרסמת;
+  2. נבדקת: `statusCode=2`/"שולם", סכום = `price`, ILS, ו-`paymentLinkProcessId` = הלינק של הלקוח (אם הוגדר);
+  3. מקושרת לשורת הרשמה אחת בלבד: טלפון זהה (וגם אימייל כש-Grow שלחה), רק שורות `pending_manual_verification` של המחזור; כמה אנשים שונים → `ambiguous`; אותו אדם כמה ניסיונות → הניסיון האחרון; שם לבד אף פעם לא מכריע. בשורה נכתב `transaction_id = grow:<מזהה>`; הסטטוס נשאר ממתין.
+- Idempotency: עסקה אחת = שורת יומן אחת; ניסיונות חוזרים של Grow מחזירים `duplicate`. כשל אחסון → 503 כדי ש-Grow תנסה שוב.
+- `check:readiness`: חסם אם `growNotify` פעיל בלי טוקן תקין; הערה אם `paymentLinkProcessId` לא הוגדר.
+- **בדיקות:** `tests/integration/grow-notify-v15.test.ts` (22), בדיקת לשונית יומן ב-`google-sheets.test.ts`, E2E ב-`manual.spec.ts` (טוקן שגוי/GET → 404, קישור, כפילות, דף תודה בלי גישה), `prelaunch.spec.ts` ו-`paid.spec.ts` (404). `demo-manual` מפעיל `growNotify`; הטוקן מוגדר בכל פרופילי ה-E2E כדי להוכיח שהנתיב סגור בכל השאר.
+- **אוטומציה מלאה** (פתיחת גישה בלי בדיקה ידנית) דורשת הרשאות API מ-Grow — ראו `docs/kit/GROW_PAYMENT_LINK.md`.
+
 ## v1.4.0 — 2026-10-30 — הרשמה מוקדמת (דף מכירה לפני פתיחת הסליקה)
 תואם לאחור: `registration.preRegistration` אופציונלי, ברירת מחדל `null`. אתר שלא מגדיר אותו מקבל פלט **זהה** ל-v1.3.0 — נבדק בהשוואה בין שתי הגרסאות (דף נחיתה, משפטי, דף תודה לפני ואחרי הרשמה אמיתית, פורטל, mock-checkout, `/api/register`, `/api/registration/status`, קודי סטטוס) ב-demo-free, demo-paid, demo-manual, demo-noportal, demo-blocks, demo-progress. כל בדיקות E2E הקודמות עברו ללא שינוי.
 

@@ -62,6 +62,7 @@
 |---|---|---|
 | חינם | `registration.mode: "free"` | שמירה בגיליון, ואז דף תודה עם גישה |
 | ידני | `provider: "manual"` + `manualCheckoutUrl` | ליד נשמר בסטטוס `pending_manual_verification`, מעבר לדף התשלום של הלקוח, והודעת המתנה בלבד. בעל העסק מאמת ושולח גישה בעצמו. |
+| ידני + דיווחי Grow (v1.5) | `provider: "manual"` + `manualCheckoutUrl` (לינק קבוע של Grow) + `growNotify: { enabled: true, paymentLinkProcessId }` + `GROW_NOTIFY_TOKEN` | כמו ידני. בנוסף Grow שולחת הודעת שרת ל-`/api/payments/grow/notify/<token>`. ההודעה **לא חתומה**, ולכן היא נרשמת בלשונית `<מחזור> · Grow` ומקושרת לשורת ההרשמה (מזהה העסקה נכתב ב-`transaction_id`, הסטטוס נשאר `pending_manual_verification`). **אף פעם לא מסמנת paid ולא פותחת גישה.** פרטים: `docs/kit/GROW_PAYMENT_LINK.md`. |
 | mock | `provider: "mock"` + `MOCK_PAYMENT_WEBHOOK_SECRET` | לפיתוח ובדיקות בלבד. **נחסם אוטומטית בפרודקשן.** |
 | ספק אוטומטי אמיתי | **לא קיים בתבנית.** אף ספק אמיתי אינו נתמך כרגע: Cardcom, Grow (משולם), PayPlus, Tranzila, iCount, Hyp, Stripe, PayPal, Bit ואחרים. כל אחד מהם יחזיר כרגע "ההרשמה אינה זמינה" (נבדק בטסטים). | יש לממש `PaymentProviderAdapter` (`src/server/payments/types.ts`) מול התיעוד הרשמי של הספק ומפתחות sandbox, לרשום ב-`src/server/payments/index.ts`, ולהגדיר את כתובת ה-webhook `/api/payments/webhook/<provider-id>`. ספק לא ממומש מחזיר "ההרשמה אינה זמינה" ונרשם כ-BLOCKER. |
 

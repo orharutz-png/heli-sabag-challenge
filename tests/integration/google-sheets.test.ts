@@ -80,4 +80,17 @@ describe("GoogleSheet (REST, mocked network)", () => {
     const body = JSON.parse(calls.find((c) => c.url.endsWith("/values:batchUpdate"))!.body!);
     expect(body.data.map((d: { range: string }) => d.range)).toEqual(["'T'!H3", "'T'!J3:K3"]);
   });
+
+  it("v1.5 log tab: created with its own headers, RAW appends, refuses a tab with other headers", async () => {
+    const { f, calls } = fakeGoogle({});
+    const s = new GoogleSheet("id", "svc@x", privateKey, f);
+    await s.ensureLogTab("מחזור 1 · Grow", ["a", "b", "c"]);
+    const put = calls.find((c) => c.method === "PUT")!;
+    expect(decodeURIComponent(put.url)).toContain("'מחזור 1 · Grow'!A1:C1");
+    expect(JSON.parse(put.body!).values[0]).toEqual(["a", "b", "c"]);
+    await s.appendLog("מחזור 1 · Grow", ["=1+1", "x", "y"]);
+    expect(calls.find((c) => c.url.includes(":append"))!.url).toContain("valueInputOption=RAW");
+    const other = fakeGoogle({ L: [["x", "y", "z"]] });
+    await expect(new GoogleSheet("id", "svc@x", privateKey, other.f).ensureLogTab("L", ["a", "b", "c"])).rejects.toThrow(/unexpected headers/);
+  });
 });

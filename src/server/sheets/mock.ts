@@ -4,6 +4,7 @@ import path from "node:path";
 import { SHEET_COLUMNS, SheetError, type PaymentUpdate, type RegistrationRow, type RegistrationSheet } from "./types";
 
 type Book = Record<string, { headers: string[]; rows: RegistrationRow[] }>;
+type LogBook = Record<string, { headers: string[]; rows: string[][] }>;
 
 /**
  * Local stand-in for Google Sheets (development/tests only — never production).
@@ -57,6 +58,26 @@ export class MockSheet implements RegistrationSheet {
     if (!r) throw new SheetError("Registration not found");
     Object.assign(r, u);
     this.persist();
+  }
+  private logs: LogBook = {};
+  async ensureLogTab(tab: string, headers: readonly string[]) {
+    this.failIfAsked();
+    if (this.book[tab]) throw new SheetError(`Tab "${tab}" is a registration tab`);
+    if (!this.logs[tab]) this.logs[tab] = { headers: [...headers], rows: [] };
+    else if (this.logs[tab].headers.join() !== headers.join()) throw new SheetError(`Tab "${tab}" exists with unexpected headers`);
+  }
+  async listLog(tab: string) {
+    return (this.logs[tab]?.rows ?? []).map((r) => [...r]);
+  }
+  async appendLog(tab: string, values: string[]) {
+    this.failIfAsked();
+    const t = this.logs[tab];
+    if (!t) throw new SheetError(`Tab "${tab}" missing`);
+    t.rows.push([...values]);
+  }
+  /** Test helper. */
+  logSnapshot(): LogBook {
+    return JSON.parse(JSON.stringify(this.logs)) as LogBook;
   }
   /** Test helper. */
   snapshot(): Book {

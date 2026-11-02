@@ -15,6 +15,12 @@ const schema = z.object({
   GOOGLE_SERVICE_ACCOUNT_EMAIL: z.string().optional(),
   GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: z.string().optional(),
   MOCK_PAYMENT_WEBHOOK_SECRET: z.string().optional(),
+  /**
+   * v1.5: secret path segment of the Grow server-notification URL
+   * (/api/payments/grow/notify/<token>). Letters and digits only, 32–128 characters.
+   * Unset or invalid = the endpoint answers 404.
+   */
+  GROW_NOTIFY_TOKEN: z.string().optional(),
   DATA_DIR: z.string().default(".data"),
   /** v1.1.2: minimum duration of sheet-touching /api/register responses — reduces (does not eliminate) timing differences. */
   REGISTRATION_MIN_RESPONSE_MS: z.coerce.number().int().min(0).max(10_000).default(1500),

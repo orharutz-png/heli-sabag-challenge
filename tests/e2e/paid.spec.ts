@@ -54,4 +54,9 @@ test.describe("paid challenge (mock provider, signed webhook)", () => {
   test("unknown providers have no webhook endpoint", async ({ request }) => {
     expect((await request.post("/api/payments/webhook/stripe", { data: {} })).status()).toBe(404);
   });
+
+  test("v1.5: the Grow notification endpoint does not exist for an automatic provider", async ({ request }) => {
+    const r = await request.post("/api/payments/grow/notify/e2eGrowNotifyToken0123456789abcdefXYZ", { data: "{}" });
+    expect(r.status()).toBe(404);
+  });
 });

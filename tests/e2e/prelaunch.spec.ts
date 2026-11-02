@@ -58,6 +58,9 @@ test.describe("pre-registration", () => {
     expect(sim.status()).toBe(404);
     const wh = await request.post("/api/payments/webhook/mock", { headers: h, data: "{}" });
     expect(wh.status()).toBe(404);
+    // v1.5: the Grow notification endpoint is closed too, even with the right token in the environment.
+    const grow = await request.post("/api/payments/grow/notify/e2eGrowNotifyToken0123456789abcdefXYZ", { headers: h, data: "{}" });
+    expect(grow.status()).toBe(404);
   });
 
   test("portal is closed: every portal URL is 404, even with the password", async ({ request }) => {
