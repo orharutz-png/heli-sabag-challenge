@@ -13,8 +13,10 @@
 - `CLAUDE.md`, `MASTER_PROMPT.md`, `DEPLOY.md`, `README.md`: גרסת התבנית נקבעת דינמית (המסמכים הצביעו על v1.1.1); סדר יצירה בטוח בפרויקט Vercel.
 - נבדק: `v1.2.1` נקי — `verify` (139) ו-`test:e2e` (46 עברו, 1 דילוג); הרצה יבשה של `bootstrap-client.sh` + `check:scope` (תופס שינוי בקוד משותף).
 
-## v1.5.0 — טיוטה (ענף `feat/grow-link-webhook`, לא מתויג) — דיווחי שרת מלינק תשלום קבוע של Grow
+## v1.5.0 — 2026-11-02 — דיווחי שרת מלינק תשלום קבוע של Grow
 תואם לאחור: `registration.paid.growNotify` אופציונלי, ברירת מחדל `null`. בלעדיו, וכל עוד `GROW_NOTIFY_TOKEN` לא מוגדר, הנתיב החדש מחזיר 404 ושום דבר אחר לא משתנה.
+
+**השוואה ל-v1.4.0:** פלט זהה (דפים, קודי סטטוס, `/api/register`, סטטוס ההרשמה, דף תודה אחרי הרשמה) ב-8 פרופילים: demo-free, demo-paid, demo-manual, demo-noportal, demo-blocks, demo-progress, demo-prelaunch, client. השינויים בקוד ובבדיקות הקיימים הם תוספות בלבד (אין שורה שהוסרה). לקוחות קיימים נעולים לתגים שלהם.
 
 **`POST /api/payments/grow/notify/<GROW_NOTIFY_TOKEN>`** — לשדה "קישור לעדכון מערכות מידע (שרת)" בלינק התשלום של Grow.
 - פעיל רק כש: תשלום + `provider: "manual"` + `growNotify.enabled` + ההרשמה המוקדמת כבויה + טוקן נכון (השוואה בזמן קבוע). כל מצב אחר, ושיטות שאינן POST → 404 זהה.
