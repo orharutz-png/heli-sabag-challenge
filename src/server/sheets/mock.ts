@@ -59,6 +59,14 @@ export class MockSheet implements RegistrationSheet {
     Object.assign(r, u);
     this.persist();
   }
+  async linkTransaction(tab: string, id: string, transactionId: string) {
+    this.failIfAsked();
+    const r = this.tab(tab).rows.find((x) => x.registration_id === id);
+    if (!r || r.payment_status !== "pending_manual_verification" || r.transaction_id) return false;
+    r.transaction_id = transactionId;
+    this.persist();
+    return true;
+  }
   private logs: LogBook = {};
   async ensureLogTab(tab: string, headers: readonly string[]) {
     this.failIfAsked();

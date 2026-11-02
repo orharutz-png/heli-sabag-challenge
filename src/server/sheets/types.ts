@@ -56,6 +56,12 @@ export interface RegistrationSheet {
   append(tab: string, row: RegistrationRow): Promise<void>;
   updatePayment(tab: string, registrationId: string, update: PaymentUpdate): Promise<void>;
   /**
+   * v1.5: write ONLY the transaction_id cell of one row, and only while that row is still
+   * `pending_manual_verification` with an empty transaction_id. Returns false (and writes nothing) otherwise.
+   * Never changes payment_status or payment_verified_at.
+   */
+  linkTransaction(tab: string, registrationId: string, transactionId: string): Promise<boolean>;
+  /**
    * v1.5: append-only log tabs (e.g. Grow payment notifications) next to the cohort tab.
    * Create with these headers if missing; refuse to write if the tab has different headers.
    */

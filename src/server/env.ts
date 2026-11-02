@@ -21,6 +21,11 @@ const schema = z.object({
    * Unset or invalid = the endpoint answers 404.
    */
   GROW_NOTIFY_TOKEN: z.string().optional(),
+  /** v1.5 groundwork (optional): Grow Light API identifiers issued by Grow support — see src/server/payments/grow-api.ts. */
+  GROW_API_ENV: z.enum(["sandbox", "production"]).optional(),
+  GROW_API_PAGE_CODE: z.string().optional(),
+  GROW_API_USER_ID: z.string().optional(),
+  GROW_API_KEY: z.string().optional(),
   DATA_DIR: z.string().default(".data"),
   /** v1.1.2: minimum duration of sheet-touching /api/register responses — reduces (does not eliminate) timing differences. */
   REGISTRATION_MIN_RESPONSE_MS: z.coerce.number().int().min(0).max(10_000).default(1500),

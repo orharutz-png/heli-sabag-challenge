@@ -113,6 +113,21 @@ export class GoogleSheet implements RegistrationSheet {
     });
   }
 
+  async linkTransaction(tab: string, id: string, transactionId: string) {
+    // Re-read the row right before writing; then write column J only (H status / K verified_at are never sent).
+    const all = await this.api<{ values?: string[][] }>(`/values/${this.range(tab, "A:L")}`);
+    const values = all.values ?? [];
+    const idx = values.findIndex((v) => v[0] === id);
+    if (idx < 1) return false;
+    const row = valuesToRow(values[idx]!);
+    if (row.payment_status !== "pending_manual_verification" || row.transaction_id) return false;
+    await this.api(`/values/${this.range(tab, `J${idx + 1}`)}?valueInputOption=RAW`, {
+      method: "PUT",
+      body: JSON.stringify({ values: [[transactionId]] }),
+    });
+    return true;
+  }
+
   private readyLogs = new Set<string>();
 
   /** Column letter for a 1-based index (1 → A, 27 → AA). */

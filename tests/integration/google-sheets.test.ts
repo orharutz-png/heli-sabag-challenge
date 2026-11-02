@@ -93,4 +93,23 @@ describe("GoogleSheet (REST, mocked network)", () => {
     const other = fakeGoogle({ L: [["x", "y", "z"]] });
     await expect(new GoogleSheet("id", "svc@x", privateKey, other.f).ensureLogTab("L", ["a", "b", "c"])).rejects.toThrow(/unexpected headers/);
   });
+
+  it("v1.5 linkTransaction: re-reads the row and writes column J only; refuses a paid or already-linked row", async () => {
+    const row = (status: string, tx = "") => ["rid-1", "c", "t", "n", "p", "e", "paid", status, "manual", tx, "", ""];
+    const run = async (r: string[]) => {
+      const { f, calls } = fakeGoogle({ T: [[...SHEET_COLUMNS], r] });
+      const ok = await new GoogleSheet("id", "svc@x", privateKey, f).linkTransaction("T", "rid-1", "grow:1");
+      return { ok, writes: calls.filter((c) => c.method === "PUT" || c.url.includes("batchUpdate")) };
+    };
+    const good = await run(row("pending_manual_verification"));
+    expect(good.ok).toBe(true);
+    expect(good.writes).toHaveLength(1);
+    expect(decodeURIComponent(good.writes[0]!.url)).toContain("'T'!J2");
+    expect(JSON.parse(good.writes[0]!.body!).values).toEqual([["grow:1"]]);
+    for (const r of [row("paid", "x"), row("pending_manual_verification", "grow:9"), row("pre_registered")]) {
+      const res = await run(r);
+      expect(res.ok).toBe(false);
+      expect(res.writes).toHaveLength(0);
+    }
+  });
 });

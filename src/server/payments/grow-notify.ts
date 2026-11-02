@@ -43,6 +43,8 @@ export const GROW_LOG_HEADERS = [
   "description",
   "source_ip",
   "source_ip_published",
+  /** v1.5: result of an optional server-to-server lookup at Grow (see grow-api.ts). Informational only. */
+  "api_check",
   "note",
 ] as const;
 
@@ -71,6 +73,8 @@ export type GrowNotification = {
   sum: number | null;
   sumRaw: string;
   paymentLinkProcessId: string;
+  /** Needed only for an optional lookup at Grow; never written to the sheet or logs. */
+  paymentLinkProcessToken: string;
   processId: string;
   asmachta: string;
   paymentDate: string;
@@ -83,7 +87,35 @@ export type GrowNotification = {
   keys: string[];
 };
 
-const MAX_BODY = 64 * 1024;
+export const MAX_BODY = 64 * 1024;
+
+/** Grow transaction ids are numeric; anything outside this shape is treated as malformed and never written to a registration. */
+const TX_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * Text that came from the request, made safe for a spreadsheet cell (defence in depth on top of RAW writes):
+ * control characters removed, length capped, and a leading = + - @ neutralized with an apostrophe so the value
+ * can never become a formula — also after a CSV export opened in Excel. Phone-like values ("+972…") are kept.
+ */
+export function safeCell(v: string, max = 200): string {
+  const t = v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+  if (/^[=+\-@]/.test(t) && !/^[+-]?[\d\s().-]+$/.test(t)) return "'" + t;
+  return t;
+}
+
+/**
+ * The caller's real IP for a request that reached this app through Vercel.
+ * On Vercel, `x-vercel-forwarded-for` / `x-real-ip` are set by Vercel itself and cannot be supplied by the caller
+ * (Vercel docs: request headers). A client-sent `x-forwarded-for` is trusted ONLY in local development/tests.
+ * Anything else → "unknown", which is never treated as a Grow address.
+ */
+export function growSourceIp(headers: Headers, e: Record<string, string | undefined> = process.env): string {
+  const first = (v: string | null) => (v ?? "").split(",")[0]!.trim().replace(/^::ffff:/i, "");
+  let ip = "";
+  if (e.VERCEL === "1") ip = first(headers.get("x-vercel-forwarded-for")) || first(headers.get("x-real-ip"));
+  else if (e.APP_ENV === "test" || e.APP_ENV === "development") ip = first(headers.get("x-forwarded-for"));
+  return /^[0-9a-fA-F:.]{2,45}$/.test(ip) ? ip : "unknown";
+}
 
 /** Token check in constant time. Returns false when the token env is missing or not 32–128 letters/digits. */
 export function growTokenMatches(configured: string | undefined, given: string): boolean {
@@ -101,16 +133,24 @@ export function growNotifyEnabled(cfg: ResolvedConfig): boolean {
 
 type Obj = Record<string, unknown>;
 
-/** "data[sum]" / "data[productData][0][name]" → nested object. */
+const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
+const MAX_FORM_FIELDS = 300;
+const MAX_DEPTH = 5;
+
+/**
+ * "data[sum]" / "data[productData][0][name]" → nested object.
+ * Null-prototype objects and a key blocklist: a crafted field name can never reach Object.prototype.
+ */
 function setDeep(target: Obj, key: string, value: string) {
   const parts = key.replace(/\]/g, "").split("[");
+  if (parts.length > MAX_DEPTH || parts.some((p) => FORBIDDEN_KEYS.has(p))) return;
   let o: Obj = target;
   parts.forEach((p, i) => {
     if (i === parts.length - 1) {
       o[p] = value;
       return;
     }
-    if (typeof o[p] !== "object" || o[p] === null) o[p] = {};
+    if (typeof o[p] !== "object" || o[p] === null) o[p] = Object.create(null) as Obj;
     o = o[p] as Obj;
   });
 }
@@ -126,8 +166,12 @@ function parseBody(raw: string, contentType: string): Obj | null {
       return null;
     }
   }
-  const out: Obj = {};
-  for (const [k, v] of new URLSearchParams(text)) setDeep(out, k, v);
+  const out = Object.create(null) as Obj;
+  let n = 0;
+  for (const [k, v] of new URLSearchParams(text)) {
+    if (++n > MAX_FORM_FIELDS) return null;
+    setDeep(out, k, v);
+  }
   // Some senders put the whole payload as a JSON string in one form field.
   if (typeof out.data === "string") {
     try {
@@ -146,7 +190,7 @@ export function parseGrowNotification(raw: string, contentType = ""): GrowNotifi
   if (raw.length > MAX_BODY) return null;
   const top = parseBody(raw, contentType);
   if (!top) return null;
-  const d = (top.data && typeof top.data === "object" ? top.data : top) as Obj;
+  const d = (top.data && typeof top.data === "object" && !Array.isArray(top.data) ? top.data : top) as Obj;
   const sumRaw = str(d.sum ?? d.paymentSum ?? d.amount);
   const sumNum = sumRaw && /^\d+(\.\d+)?$/.test(sumRaw.replace(/,/g, "")) ? Number(sumRaw.replace(/,/g, "")) : null;
   return {
@@ -158,6 +202,7 @@ export function parseGrowNotification(raw: string, contentType = ""): GrowNotifi
     sum: sumNum,
     sumRaw,
     paymentLinkProcessId: str(d.paymentLinkProcessId),
+    paymentLinkProcessToken: str(d.paymentLinkProcessToken),
     processId: str(d.processId),
     asmachta: str(d.asmachta),
     paymentDate: str(d.paymentDate),
@@ -220,7 +265,7 @@ export type GrowResult = { status: number; body: Record<string, unknown> };
 export async function handleGrowNotification(
   cfg: ResolvedConfig,
   sheet: RegistrationSheet,
-  input: { raw: string; contentType: string; sourceIp: string },
+  input: { raw: string; contentType: string; sourceIp: string; apiCheck?: (n: GrowNotification) => Promise<string> },
   now: Date,
 ): Promise<GrowResult> {
   const paid = cfg.registration.paid!;
@@ -250,18 +295,22 @@ export async function handleGrowNotification(
       description: n?.description ?? "",
       source_ip: input.sourceIp,
       source_ip_published: ipPublished,
+      api_check: "",
       note: "",
       ...extra,
     };
-    return GROW_LOG_HEADERS.map((h) => rec[h] ?? "");
+    return GROW_LOG_HEADERS.map((h) => safeCell(rec[h] ?? "", h === "note" ? 500 : 200));
   };
 
   try {
     await sheet.ensureLogTab(logTab, GROW_LOG_HEADERS);
 
-    if (!n || !n.transactionId) {
+    if (!n || !TX_ID.test(n.transactionId)) {
       // Record field names only, so an unexpected format can be diagnosed without storing card data.
-      await sheet.appendLog(logTab, base("malformed", { note: n ? `fields: ${n.keys.join(" ").slice(0, 400)}` : "unparseable body" }));
+      await sheet.appendLog(
+        logTab,
+        base("malformed", { transaction_id: "", note: n ? `${n.transactionId ? "invalid transactionId; " : ""}fields: ${n.keys.join(" ").slice(0, 400)}` : "unparseable body" }),
+      );
       logEvent("grow_notify", { verdict: "malformed", ip_published: ipPublished });
       return { status: 200, body: { ok: true, result: "malformed" } };
     }
@@ -291,14 +340,19 @@ export async function handleGrowNotification(
         verdict = "linked_unverified_source";
         extra.registration_id = m.row.registration_id;
       } else if (m.kind === "linked") {
-        // Status stays pending: the notification is unsigned, so the business confirms it in Grow first.
-        await sheet.updatePayment(tab, m.row.registration_id, {
-          payment_status: "pending_manual_verification",
-          transaction_id: `grow:${n.transactionId}`,
-          payment_verified_at: "",
-        });
+        // Writes ONLY the transaction_id cell, and only if the row is still pending and unlinked at write time.
+        // Status and verification time are never touched: the notification is not proof of payment.
+        const ok = await sheet.linkTransaction(tab, m.row.registration_id, `grow:${n.transactionId}`);
         extra.registration_id = m.row.registration_id;
+        if (!ok) {
+          verdict = "already_linked";
+          extra.note = "row changed before linking (no longer pending or already linked) — left untouched";
+        }
       }
+    }
+    if (input.apiCheck && verdict !== "not_paid" && verdict !== "amount_mismatch" && verdict !== "other_payment_link") {
+      // Informational lookup at Grow (when API credentials exist). Never changes the verdict or any registration.
+      extra.api_check = await input.apiCheck(n).catch(() => "error: lookup failed");
     }
     if (!expectedLink) extra.note = [extra.note, "paymentLinkProcessId not pinned in config"].filter(Boolean).join("; ");
 

@@ -63,6 +63,8 @@ if (cfg.registration.mode === "paid" && pre) {
       if (!e.GROW_NOTIFY_TOKEN || !/^[A-Za-z0-9]{32,128}$/.test(e.GROW_NOTIFY_TOKEN)) blockers.push("growNotify enabled but GROW_NOTIFY_TOKEN is missing or not 32–128 letters/digits");
       else notes.push("Grow notifications ON (/api/payments/grow/notify/<token>): unsigned → recorded and linked only, never marks paid. Send one real test payment and check the log tab.");
       if (!g.paymentLinkProcessId) notes.push("growNotify.paymentLinkProcessId not set — copy it from the first real notification in the log tab");
+      if (e.GROW_API_ENV) notes.push(`Grow API lookup configured (${e.GROW_API_ENV}): results are written to the log tab as information only — never marks paid`);
+      if (e.GROW_API_ENV === "sandbox" && e.APP_ENV === "production") blockers.push("GROW_API_ENV=sandbox in production");
     }
   }
   else blockers.push(`Payment provider "${p}" has no verified adapter in this template`);
