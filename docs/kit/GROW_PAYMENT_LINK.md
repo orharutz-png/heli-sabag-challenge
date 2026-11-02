@@ -12,10 +12,10 @@
 ## מה התבנית עושה (מקור: `src/server/payments/grow-notify.ts`)
 מכיוון שההודעה לא חתומה, אי אפשר לדעת בוודאות שהיא באה מ-Grow. לכן היא **לא** פותחת גישה ולא מסמנת `paid`. מה שהיא כן עושה:
 1. **רישום:** כל הודעה נרשמת בלשונית `<מחזור> · Grow`. השורה כוללת:
-   - `verdict`: linked / unmatched / ambiguous / already_linked / not_paid / amount_mismatch / other_payment_link / malformed.
+   - `verdict`: linked / linked_unverified_source / unmatched / ambiguous / already_linked / not_paid / amount_mismatch / other_payment_link / malformed.
    - פרטי המשלם והסכום.
    - כתובת המקור, וסימון אם היא ברשימה הרשמית של Grow.
-2. **קישור:** אם ההודעה תקינה, הסכום תקין והלינק נכון, ונמצאה התאמה חד-משמעית, מזהה העסקה נכתב בשורת ההרשמה (`grow:<transactionId>`).
+2. **קישור:** אם ההודעה תקינה, הסכום תקין, הלינק נכון, ההתאמה חד-משמעית והבקשה הגיעה מכתובת IP של Grow, מזהה העסקה נכתב בשורת ההרשמה (`grow:<transactionId>`). מכתובת אחרת: המועמדת מצוינת ביומן בלבד.
 3. **עבודה ידנית:** בעלת העסק רואה בגיליון לאיזו הרשמה שייך כל תשלום. היא מאשרת מול דוח העסקאות ב-Grow ושולחת גישה כמו היום. אין צורך לחפש לפי שם.
 
 ## הגדרה ללקוח

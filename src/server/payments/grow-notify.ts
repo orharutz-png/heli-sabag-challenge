@@ -17,7 +17,8 @@ import { GROW_PUBLISHED_IPS } from "./grow-ips";
  *
  * Because the message is unsigned, this module NEVER marks a registration as paid and never grants access.
  * It (1) records every notification in an append-only log tab, (2) links a valid notification to exactly one
- * pending registration when the match is unambiguous, by writing Grow's transaction id into that row
+ * pending registration when the match is unambiguous AND the request came from an IP address Grow publishes,
+ * by writing Grow's transaction id into that row
  * (status stays `pending_manual_verification`), and (3) leaves everything else for the business to resolve.
  * Full automation needs Grow API credentials to re-check each transaction with Grow (see docs/kit).
  */
@@ -52,8 +53,10 @@ export type GrowVerdict =
   | "unmatched"
   /** Valid paid notification, several different people could match. */
   | "ambiguous"
-  /** The matching person's registration rows are already linked to other Grow transactions. */
+  /** The matching person already has a linked Grow payment — possible second charge; nothing is changed. */
   | "already_linked"
+  /** Would link, but the request did not come from an IP address Grow publishes: candidate is noted in the log only. */
+  | "linked_unverified_source"
   | "not_paid"
   | "amount_mismatch"
   | "other_payment_link"
@@ -183,7 +186,7 @@ export type GrowMatch =
  *  - candidates = pending manual registrations of this cohort with the same phone (and, when Grow sent an email
  *    that matches one of them, the same email); email alone only when no phone matches;
  *  - all candidates must be the same person (same phone + email). Several attempts by one person → newest attempt;
- *  - rows already linked to another Grow transaction are skipped; names are never used to decide.
+ *  - if the person already has a linked Grow payment, the new one is flagged (already_linked); names never decide.
  */
 export function matchRegistration(rows: RegistrationRow[], n: GrowNotification, cohortId: string): GrowMatch {
   const phone = normalizeIlPhone(n.phone);
@@ -203,9 +206,9 @@ export function matchRegistration(rows: RegistrationRow[], n: GrowNotification, 
   if (!candidates.length) return { kind: "unmatched", basis, candidates: 0 };
   const people = new Set(candidates.map((r) => `${normalizeIlPhone(r.phone)}|${r.email.toLowerCase()}`));
   if (people.size > 1) return { kind: "ambiguous", basis, candidates: candidates.length };
-  const free = candidates.filter((r) => !r.transaction_id);
-  if (!free.length) return { kind: "already_linked", basis, candidates: candidates.length };
-  return { kind: "linked", row: free[free.length - 1]!, basis, candidates: candidates.length };
+  // This person already has a linked Grow payment → a second payment is flagged, never silently attached.
+  if (candidates.some((r) => r.transaction_id)) return { kind: "already_linked", basis, candidates: candidates.length };
+  return { kind: "linked", row: candidates[candidates.length - 1]!, basis, candidates: candidates.length };
 }
 
 export type GrowResult = { status: number; body: Record<string, unknown> };
@@ -283,7 +286,11 @@ export async function handleGrowNotification(
       const m = matchRegistration(await sheet.listAll(tab), n, cfg.challenge.cohortId);
       verdict = m.kind;
       extra = { match_basis: m.basis, note: m.candidates > 1 ? `candidates: ${m.candidates}` : "" };
-      if (m.kind === "linked") {
+      if (m.kind === "linked" && ipPublished !== "yes") {
+        // Unsigned AND not from a Grow address: name the candidate in the log, leave the registration untouched.
+        verdict = "linked_unverified_source";
+        extra.registration_id = m.row.registration_id;
+      } else if (m.kind === "linked") {
         // Status stays pending: the notification is unsigned, so the business confirms it in Grow first.
         await sheet.updatePayment(tab, m.row.registration_id, {
           payment_status: "pending_manual_verification",

@@ -196,10 +196,17 @@ describe("v1.5 Grow notify — checks before linking", () => {
   it("not pinned yet → still links, and the log says to pin it", async () => {
     const c = growCfg(null);
     const r = await register(c, { fullName: "דנה כהן", phone: "0501112222", email: "dana@example.com", consents: { terms: true } }, { sheet, adapter, now: NOW, origin: "http://localhost" });
-    expect((await send(growJson({ paymentLinkProcessId: "999" }), "application/json", "1.2.3.4", c)).body).toMatchObject({ result: "linked" });
+    expect((await send(growJson({ paymentLinkProcessId: "999" }), "application/json", "3.124.62.248", c)).body).toMatchObject({ result: "linked" });
     expect(r.ok).toBe(true);
+    expect(col(logRows()[0]!, "note")).toMatch(/not pinned/);
+  });
+
+  it("from an address Grow does not publish → candidate named in the log only, registration untouched", async () => {
+    const id = await reg("dana@example.com", "0501112222");
+    expect((await send(growJson(), "application/json", "6.6.6.6")).body).toMatchObject({ result: "linked_unverified_source" });
+    expect((await row(id)).transaction_id).toBe("");
     const [l] = logRows();
-    expect(col(l!, "note")).toMatch(/not pinned/);
+    expect(col(l!, "registration_id")).toBe(id);
     expect(col(l!, "source_ip_published")).toBe("no");
   });
 
@@ -252,8 +259,9 @@ describe("v1.5 Grow notify — matching never guesses", () => {
     expect(matchRegistration(rows, n, cfg.challenge.cohortId).kind).toBe("unmatched");
   });
 
-  it("all of the person's rows already linked to other transactions → already_linked (possible second payment)", () => {
+  it("the person already has a linked payment → already_linked (possible second charge), even with a free older row", () => {
     expect(matchRegistration([{ ...base, transaction_id: "grow:1" }], n, cfg.challenge.cohortId).kind).toBe("already_linked");
+    expect(matchRegistration([base, { ...base, registration_id: "r2", transaction_id: "grow:1" }], n, cfg.challenge.cohortId).kind).toBe("already_linked");
   });
 
   it("email only when no phone matches", () => {

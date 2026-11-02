@@ -41,9 +41,10 @@ test.describe("paid challenge, manual verification", () => {
       status: "1",
       data: { status: "שולם", statusCode: "2", sum: String(price), transactionId: "e2e-1", paymentLinkProcessId: "12128", fullName: "משתתפת בדיקה", payerPhone: "0501234567", payerEmail: "grow-e2e@example.com" },
     };
+    // Locally the request comes from 127.0.0.1, not a Grow address → recorded, registration untouched.
     const r = await request.post(`/api/payments/grow/notify/${TOKEN}`, { data: body });
     expect(r.status()).toBe(200);
-    expect(await r.json()).toMatchObject({ ok: true, result: "linked" });
+    expect(await r.json()).toMatchObject({ ok: true, result: "linked_unverified_source" });
     const again = await request.post(`/api/payments/grow/notify/${TOKEN}`, { data: body });
     expect(await again.json()).toMatchObject({ result: "duplicate" });
 
