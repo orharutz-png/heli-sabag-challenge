@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     status: "1",
     data: {
       statusCode: String(form?.get("statusCode") ?? "2") === "3" ? "3" : "2",
-      status: "שולם",
+      status: String(form?.get("statusCode") ?? "2") === "3" ? "לא שולם" : "שולם",
       sum: String(form?.get("sum") ?? cfg.registration.paid!.price).slice(0, 12),
       transactionId: tx,
       paymentLinkProcessId: cfg.registration.paid!.growNotify?.paymentLinkProcessId ?? "",

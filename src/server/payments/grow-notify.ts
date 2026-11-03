@@ -249,7 +249,7 @@ export function matchRegistration(rows: RegistrationRow[], n: GrowNotification, 
   } else if (email) {
     [candidates, basis] = [pending.filter((r) => r.email.toLowerCase() === email), "email"];
   } else {
-    return { kind: "unmatched", basis: "no_phone_or_email", candidates: 0 };
+    return { kind: "unmatched", basis: phone ? "phone" : "no_phone_or_email", candidates: 0 };
   }
   if (!candidates.length) return { kind: "unmatched", basis, candidates: 0 };
   const people = new Set(candidates.map((r) => `${normalizeIlPhone(r.phone)}|${r.email.toLowerCase()}`));
