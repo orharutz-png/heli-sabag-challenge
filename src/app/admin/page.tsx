@@ -6,8 +6,9 @@ import { getSheet } from "@/server/sheets";
 import { serverNow } from "@/server/clock";
 import { CopyButton } from "@/components/CopyButton";
 import { adminAvailable } from "@/server/purchases/guard";
-import { accessToken, ADMIN_COOKIE, readAdminSession } from "@/server/purchases/auth";
-import { loadDesk, loadSources } from "@/server/purchases/store";
+import { accessToken, adminAccountsHealth, ADMIN_COOKIE, readAdminSession } from "@/server/purchases/auth";
+import { env } from "@/server/env";
+import { loadDesk, loadSources, purchaseDeskEnabled } from "@/server/purchases/store";
 import { waLink, welcomeMessage } from "@/server/purchases/messages";
 import {
   ACTION_ROLES,
@@ -97,7 +98,32 @@ function Login({ err }: { err: string }) {
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<SP> }) {
   const cfg = getConfig();
-  if (!adminAvailable(cfg)) notFound();
+  if (!adminAvailable(cfg)) {
+    // Outside Production, a desk that is switched on but has no usable account explains itself (counts only, no
+    // values) instead of a bare 404. Production keeps the 404, so the public site reveals nothing.
+    if (purchaseDeskEnabled(cfg) && env().APP_ENV !== "production") {
+      const h = adminAccountsHealth();
+      const why = !h.set
+        ? "המשתנה ADMIN_ACCOUNTS לא מוגדר בסביבה הזאת."
+        : [
+            h.issues.short_password && `${h.issues.short_password} חשבונות עם סיסמה קצרה מ-12 תווים`,
+            h.issues.bad_role && `${h.issues.bad_role} חשבונות עם תפקיד לא מוכר (owner / manager / viewer)`,
+            h.issues.bad_name && `${h.issues.bad_name} חשבונות עם שם לא תקין (2–32 אותיות, ספרות, _ או -)`,
+            h.issues.missing_fields && `${h.issues.missing_fields} רשומות שאינן בפורמט name:role:password`,
+            h.issues.duplicate_name && `${h.issues.duplicate_name} שמות כפולים`,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+      return (
+        <div className="adm adm-login">
+          <h1>ניהול רוכשים · לא מוגדר</h1>
+          <div className="alert alert-error" role="alert">אין חשבון ניהול תקין, ולכן ההתחברות סגורה. {why}</div>
+          <p className="adm-muted">פורמט: <bdi dir="ltr">name:owner:password</bdi>, כמה חשבונות מופרדים ב-<bdi dir="ltr">;</bdi>. סיסמה של 12 תווים לפחות. אחרי עדכון המשתנה ב-Vercel יש לבצע Redeploy. ההודעה הזאת מוצגת רק מחוץ ל-Production ואינה כוללת ערכים.</p>
+        </div>
+      );
+    }
+    notFound();
+  }
   const sp = await searchParams;
   const now = await serverNow();
   const admin = readAdminSession((await cookies()).get(ADMIN_COOKIE)?.value, now.getTime());
