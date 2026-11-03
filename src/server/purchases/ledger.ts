@@ -200,11 +200,13 @@ export function emptyBuyer(row: RegistrationRow): Buyer {
 export function fold(input: FoldInput): DeskState {
   const state: DeskState = { buyers: new Map(), txns: new Map(), rejectedNotifications: [], events: [], results: new Map() };
 
+  // Registrations that have an approval in the ledger: their "paid" cell is our own projection, not a legacy mark.
+  const approvedInLedger = new Set(input.ledger.map(parseLedgerRow).filter((e) => e?.action === "approve").map((e) => e!.registrationId));
   for (const r of input.rows) {
     if (r.cohort_id !== input.cohortId || !r.registration_id || state.buyers.has(r.registration_id)) continue;
     const b = emptyBuyer(r);
     // A row marked paid directly in the sheet (pre-v1.6 manual procedure) is respected as a legacy approval.
-    if (r.payment_status === "paid") b.paid = { tx: r.transaction_id.replace(/^grow:/, ""), by: "sheet", at: r.payment_verified_at, legacy: true };
+    if (r.payment_status === "paid" && !approvedInLedger.has(r.registration_id)) b.paid = { tx: r.transaction_id.replace(/^grow:/, ""), by: "sheet", at: r.payment_verified_at, legacy: true };
     state.buyers.set(r.registration_id, b);
   }
 

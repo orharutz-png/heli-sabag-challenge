@@ -66,6 +66,8 @@ test.describe("v1.6 purchase desk (manual + Grow notifications)", () => {
     await admin.getByRole("button", { name: /אישור תשלום/ }).click();
     await expect(admin.getByRole("status")).toContainText("התשלום אושר");
     await expect(admin.locator("#detail")).toContainText("שולם · מאושר");
+    await expect(admin.locator("#detail")).not.toContainText("סומן בגיליון");
+    await expect(admin.locator(".adm-kpi", { hasText: "עסקאות מאושרות" })).toContainText("1");
 
     // Double approval is refused (server-side, even when posted directly).
     const rid = new URL(admin.url()).searchParams.get("r")!;

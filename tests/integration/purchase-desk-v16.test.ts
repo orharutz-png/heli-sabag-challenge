@@ -88,6 +88,11 @@ describe("v1.6 purchase flow — webhook is never proof of payment", () => {
     expect((await buyerForAccessToken(cfg, sheet, token))?.row.registration_id).toBe(rid);
     // Projection keeps the sheet readable.
     expect(await sheet.findById(tab, rid)).toMatchObject({ payment_status: "paid", transaction_id: "grow:5001", payment_verified_at: NOW.toISOString() });
+    // The projected "paid" cell must not turn our own approval into a "legacy" one on the next read.
+    const re = await loadDesk(cfg, sheet);
+    expect(re.buyers.get(rid)!.paid).toMatchObject({ by: "or", tx: "5001" });
+    expect(re.buyers.get(rid)!.paid!.legacy).toBeUndefined();
+    expect(re.txns.get("5001")!.approvedFor).toBe(rid);
 
     const again = await act({ actor: "or", role: "owner", action: "approve", registrationId: rid, transactionId: "5001", data: { confirm: "yes" } });
     expect(again).toEqual({ ok: false, reason: "registration_already_paid" });
