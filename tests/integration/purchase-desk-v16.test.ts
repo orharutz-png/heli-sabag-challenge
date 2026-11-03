@@ -4,7 +4,7 @@ import { MockSheet } from "@/server/sheets/mock";
 import { manualProvider } from "@/server/payments/manual";
 import { register } from "@/server/registration";
 import { handleGrowNotification, GROW_LOG_HEADERS } from "@/server/payments/grow-notify";
-import { accessToken, createAdminSession, parseAdminAccounts, readAccessToken, readAdminSession, verifyAdminLogin } from "@/server/purchases/auth";
+import { accessToken, adminAccountsHealth, createAdminSession, parseAdminAccounts, readAccessToken, readAdminSession, verifyAdminLogin } from "@/server/purchases/auth";
 import { ledgerTab, loadDesk, recordAction, recordSource, loadSources, purchaseDeskEnabled } from "@/server/purchases/store";
 import { buyerForAccessToken, registrationHasAccess } from "@/server/purchases/access";
 import { LEDGER_HEADERS } from "@/server/purchases/ledger";
@@ -42,6 +42,16 @@ const notify = (tx: string, phone = "0501112222", ip = "3.123.194.128", sum = St
 const act = (o: Parameters<typeof recordAction>[2]) => recordAction(cfg, sheet, o, NOW);
 
 describe("v1.6 admin accounts and sessions", () => {
+  it("tolerates harmless formatting, never weak entries; health check reports counts only", () => {
+    const pw = "a-long-password-1";
+    const quoted = parseAdminAccounts(`"or : Owner : ${pw}" ; 'אור:manager:${pw}'\r\n`);
+    expect(quoted.map((a) => [a.name, a.role])).toEqual([["or", "owner"], ["אור", "manager"]]);
+    const h = adminAccountsHealth(`or:owner:short;x:owner:${pw};or:admin:${pw};nofields;or:owner:${pw};OR:viewer:${pw}`);
+    expect(h).toEqual({ set: true, entries: 6, valid: 1, owners: 1, issues: { missing_fields: 1, bad_name: 1, bad_role: 1, short_password: 1, duplicate_name: 1 } });
+    expect(JSON.stringify(h)).not.toContain(pw);
+    expect(adminAccountsHealth("")).toMatchObject({ set: false, valid: 0 });
+  });
+
   it("parses only valid accounts", () => {
     expect(parseAdminAccounts(process.env.ADMIN_ACCOUNTS).map((a) => [a.name, a.role])).toEqual([["or", "owner"], ["christina", "manager"]]);
     expect(parseAdminAccounts("xy:owner:pass:with:colons12")[0]).toMatchObject({ name: "xy", password: "pass:with:colons12" });

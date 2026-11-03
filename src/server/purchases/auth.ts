@@ -9,23 +9,53 @@ const ADMIN_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 
 type Account = { name: string; role: Role; password: string };
 
-/** Parse ADMIN_ACCOUNTS ("name:role:password" separated by ";" or new lines). Invalid entries are dropped. */
-export function parseAdminAccounts(raw: string | undefined): Account[] {
-  if (!raw) return [];
-  const out: Account[] = [];
-  for (const entry of raw.split(/[;\n]/)) {
-    const t = entry.trim();
+const ROLES: readonly Role[] = ["owner", "manager", "viewer"];
+const NAME = /^[\p{L}\p{N}_-]{2,32}$/u;
+const stripQuotes = (v: string) => v.trim().replace(/^(["'])(.*)\1$/s, "$2").trim();
+
+type Issue = "missing_fields" | "bad_name" | "bad_role" | "short_password" | "duplicate_name";
+
+/**
+ * Parse ADMIN_ACCOUNTS ("name:role:password" separated by ";" or new lines). Tolerates harmless formatting
+ * (quotes around the whole value or an entry, spaces around ":", role in any letter case). Never relaxes the rules
+ * that matter: a known role, a 2–32 character name, a password of at least 12 characters. Invalid entries are dropped.
+ */
+export function parseAdminAccountsWithIssues(raw: string | undefined): { accounts: Account[]; entries: number; issues: Record<Issue, number> } {
+  const issues: Record<Issue, number> = { missing_fields: 0, bad_name: 0, bad_role: 0, short_password: 0, duplicate_name: 0 };
+  const accounts: Account[] = [];
+  let entries = 0;
+  if (!raw) return { accounts, entries, issues };
+  for (const entry of stripQuotes(raw).split(/[;\n]/)) {
+    const t = stripQuotes(entry.replace(/\r/g, ""));
+    if (!t) continue;
+    entries++;
     const a = t.indexOf(":");
     const b = a < 0 ? -1 : t.indexOf(":", a + 1);
-    if (a < 0 || b < 0) continue;
-    const name = t.slice(0, a);
-    const role = t.slice(a + 1, b) as Role;
-    const password = t.slice(b + 1);
-    if (!/^[A-Za-z0-9_-]{2,32}$/.test(name) || !["owner", "manager", "viewer"].includes(role) || password.length < 12) continue;
-    if (out.some((x) => x.name.toLowerCase() === name.toLowerCase())) continue;
-    out.push({ name, role, password });
+    if (a < 0 || b < 0) {
+      issues.missing_fields++;
+      continue;
+    }
+    const name = t.slice(0, a).trim();
+    const role = t.slice(a + 1, b).trim().toLowerCase() as Role;
+    const password = t.slice(b + 1).trim();
+    if (!NAME.test(name)) issues.bad_name++;
+    else if (!ROLES.includes(role)) issues.bad_role++;
+    else if (password.length < 12) issues.short_password++;
+    else if (accounts.some((x) => x.name.toLowerCase() === name.toLowerCase())) issues.duplicate_name++;
+    else accounts.push({ name, role, password });
   }
-  return out;
+  return { accounts, entries, issues };
+}
+
+export const parseAdminAccounts = (raw: string | undefined): Account[] => parseAdminAccountsWithIssues(raw).accounts;
+
+/**
+ * Health check for the operator: counts only — never names, roles or passwords. Safe to log.
+ * Example: { set: true, entries: 2, valid: 0, issues: { short_password: 2, ... } }
+ */
+export function adminAccountsHealth(raw: string | undefined = env().ADMIN_ACCOUNTS) {
+  const r = parseAdminAccountsWithIssues(raw);
+  return { set: !!raw && raw.trim().length > 0, entries: r.entries, valid: r.accounts.length, owners: r.accounts.filter((a) => a.role === "owner").length, issues: r.issues };
 }
 
 export const adminAccounts = () => parseAdminAccounts(env().ADMIN_ACCOUNTS);
