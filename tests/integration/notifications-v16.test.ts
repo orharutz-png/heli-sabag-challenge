@@ -27,7 +27,7 @@ beforeEach(() => {
   sheet = new MockSheet(null);
   calls = [];
   process.env.RESEND_API_KEY = "re_test_0123456789abcdef";
-  process.env.NOTIFY_FROM = "אתר האתגר <notify@example.com>";
+  process.env.NOTIFY_FROM = "התראות האתר <notify@example.com>";
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -45,7 +45,7 @@ describe("v1.6 registration emails", () => {
     expect(await deliver(cfg, sheet, row().registration_id, "registration", send, NOW)).toBe("skipped_already_sent");
     expect(calls).toHaveLength(1);
     expect(calls[0]!.headers["idempotency-key"]).toBe(`registration/${cfg.challenge.cohortId}/${row().registration_id}`);
-    expect(calls[0]!.body).toMatchObject({ from: "אתר האתגר <notify@example.com>", to: ["office@example.com"] });
+    expect(calls[0]!.body).toMatchObject({ from: "התראות האתר <notify@example.com>", to: ["office@example.com"] });
     expect(await statuses()).toEqual(["sent"]);
   });
 
@@ -79,7 +79,7 @@ describe("v1.6 registration emails", () => {
 
   it("content: escaped, Israel time, status wording, source, admin link — no tokens, access links or passwords", () => {
     const m = registrationEmail(cfg, row(), { utm_source: "facebook", utm_campaign: "nov", click_id: "fbclid" }, "https://site/admin", "production");
-    expect(m.subject).toBe(`הרשמה חדשה - אתגר ${cfg.challenge.name}`);
+    expect(m.subject).toBe(`הרשמה חדשה - ${cfg.challenge.name}`);
     expect(m.html).toContain("דנה &lt;b&gt;כהן&lt;/b&gt;");
     expect(m.html).not.toContain("<b>כהן</b>");
     expect(m.text).toContain("20:30");
@@ -100,7 +100,7 @@ describe("v1.6 registration emails", () => {
   it("payment-approved email is prepared and off by default", () => {
     expect(cfg.notifications!.paymentApprovedEmail!.enabled).toBe(false);
     const m = paymentApprovedEmail(cfg, row(), { id: "5001", sum: "97" }, "or", "2026-11-03T18:40:00.000Z", null, "production");
-    expect(m.subject).toBe("תשלום אושר - משתתף חדש באתגר");
+    expect(m.subject).toBe(`תשלום אושר - ${cfg.challenge.name}`);
     expect(m.text).toContain("5001");
     expect(m.html + m.text).not.toMatch(/\/access\/|cardSuffix|4580/);
   });

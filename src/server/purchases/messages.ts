@@ -1,7 +1,7 @@
 import type { ResolvedConfig } from "@/config/resolve";
 
 export const DEFAULT_WELCOME =
-  "היי {name}, התשלום שלך אושר וההרשמה לאתגר הושלמה 🎉\nבקישור האישי הזה נמצאים הקישור לקבוצת ה-WhatsApp ופרטי הכניסה לפורטל:\n{link}\nהקישור אישי, אנא לא להעביר אותו הלאה.";
+  "היי {name}, התשלום שלך אושר וההרשמה הושלמה 🎉\nבקישור האישי הזה נמצאים הקישור לקבוצת ה-WhatsApp ופרטי הכניסה לפורטל:\n{link}\nהקישור אישי, אנא לא להעביר אותו הלאה.";
 
 export function welcomeMessage(cfg: ResolvedConfig, fullName: string, link: string): string {
   const first = fullName.trim().split(/\s+/)[0] ?? "";

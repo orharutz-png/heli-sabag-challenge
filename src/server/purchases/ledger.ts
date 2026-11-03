@@ -504,7 +504,7 @@ export const REASON_HE: Record<string, string> = {
   already_in_review: "כבר בבדיקה",
   confirmation_required: "יש לסמן שבדקת את העסקה בממשק Grow",
   transaction_not_linked_to_registration: "העסקה לא משויכת להרשמה הזאת",
-  wrong_amount: "הסכום אינו תואם את מחיר האתגר",
+  wrong_amount: "הסכום אינו תואם את המחיר",
   already_rejected: "העסקה כבר נדחתה",
   already_flagged: "כבר מסומנת",
   not_paid: "ההרשמה לא אושרה כשולמה",

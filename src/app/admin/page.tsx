@@ -217,7 +217,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <dt>נרשם</dt><dd>{fmt(b.row.created_at)}</dd>
           <dt>מקור</dt><dd>{src ? [src.utm_source, src.utm_medium, src.utm_campaign, src.utm_content].filter(Boolean).join(" / ") || src.referrer_host || src.click_id || "—" : "—"}</dd>
           <dt>אישור תשלום</dt><dd>{b.paid ? `${fmt(b.paid.at)} · ${b.paid.by}${b.paid.legacy ? " (סומן בגיליון)" : ""}` : "—"}</dd>
-          <dt>גישה לאתגר</dt><dd>{hasAccess(b) ? "פתוחה" : "סגורה"}</dd>
+          <dt>גישה לתוכן</dt><dd>{hasAccess(b) ? "פתוחה" : "סגורה"}</dd>
           <dt>הודעת הצטרפות</dt><dd>{b.welcomeSent ? `סומנה כנשלחה · ${b.welcomeSent.by} · ${fmt(b.welcomeSent.at)}` : "לא סומנה כנשלחה"}</dd>
           {b.refund && <><dt>החזר</dt><dd>{b.refund.confirmed ? `בוצע ואומת · אסמכתא ${b.refund.confirmed.growRef} · ${b.refund.confirmed.by}` : `בקשה פתוחה · ${b.refund.requested.by} · ${fmt(b.refund.requested.at)}`}{b.refund.note ? ` · ${b.refund.note}` : ""}</dd></>}
         </dl>

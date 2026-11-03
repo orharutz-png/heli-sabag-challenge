@@ -34,7 +34,7 @@ const schema = z.object({
   ADMIN_ACCOUNTS: z.string().optional(),
   /** v1.6 business email notifications (Resend). Both required to send; unset = notifications are logged as "not_configured". */
   RESEND_API_KEY: z.string().optional(),
-  /** Sender, e.g. "אתר האתגר <notify@your-domain.co.il>" — the domain must be verified in Resend. */
+  /** Sender, e.g. "התראות האתר <notify@your-domain.co.il>" — the domain must be verified in Resend. */
   NOTIFY_FROM: z.string().optional(),
   DATA_DIR: z.string().default(".data"),
   /** v1.1.2: minimum duration of sheet-touching /api/register responses — reduces (does not eliminate) timing differences. */

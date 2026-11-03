@@ -36,7 +36,7 @@ export function statusLabel(row: RegistrationRow): string {
     case "pre_registered":
       return "הרשמה מוקדמת · השאיר/ה פרטים, ללא תשלום";
     case "free":
-      return "הרשמה לאתגר חינמי";
+      return "הרשמה ללא תשלום";
     case "paid":
       return "שולם · אומת";
     default:
@@ -79,14 +79,14 @@ const subjectPrefix = (appEnv: string) => (appEnv === "production" ? "" : "[בד
 /** Deterministic from stored data, so a retry produces the identical payload (required by Resend idempotency). */
 export function registrationEmail(cfg: ResolvedConfig, row: RegistrationRow, src: Source | undefined, adminUrl: string | null, appEnv: string) {
   const conf = cfg.notifications!.registrationEmail!;
-  const subject = subjectPrefix(appEnv) + (conf.subject ?? `הרשמה חדשה - אתגר ${cfg.challenge.name}`);
+  const subject = subjectPrefix(appEnv) + (conf.subject ?? `הרשמה חדשה - ${cfg.challenge.name}`);
   const pre = row.payment_status === "pre_registered";
   const title = pre ? "הרשמה מוקדמת חדשה" : row.challenge_type === "paid" ? "נרשם/ה חדש/ה לרכישה" : "הרשמה חדשה";
   const intro = pre
-    ? `מישהו השאיר פרטים לאתגר "${cfg.challenge.name}". זו הרשמה מוקדמת — לא בוצע תשלום.`
+    ? `מישהו השאיר פרטים ל"${cfg.challenge.name}". זו הרשמה מוקדמת — לא בוצע תשלום.`
     : row.challenge_type === "paid"
-      ? `מישהו נרשם לאתגר "${cfg.challenge.name}" ועבר לדף התשלום. התשלום עוד לא אומת — אין לראות בזה רכישה.`
-      : `מישהו נרשם לאתגר "${cfg.challenge.name}".`;
+      ? `מישהו נרשם ל"${cfg.challenge.name}" ועבר לדף התשלום. התשלום עוד לא אומת — אין לראות בזה רכישה.`
+      : `מישהו נרשם ל"${cfg.challenge.name}".`;
   const rows: [string, string][] = [
     ["שם מלא", row.full_name],
     ["טלפון", row.phone],
@@ -96,15 +96,15 @@ export function registrationEmail(cfg: ResolvedConfig, row: RegistrationRow, src
     ...sourceLines(src),
   ];
   const cta = adminUrl ? { href: adminUrl, label: "לממשק ניהול הרוכשים" } : null;
-  const footer = `התראה אוטומטית מאתר האתגר · מזהה הרשמה ${row.registration_id}`;
+  const footer = `התראה אוטומטית מהאתר · מזהה הרשמה ${row.registration_id}`;
   return { subject, html: layout(title, intro, rows, cta, footer), text: textOf(title, intro, rows, cta, footer) };
 }
 
 export function paymentApprovedEmail(cfg: ResolvedConfig, row: RegistrationRow, tx: { id: string; sum: string }, approvedBy: string, approvedAt: string, adminUrl: string | null, appEnv: string) {
   const conf = cfg.notifications!.paymentApprovedEmail!;
-  const subject = subjectPrefix(appEnv) + (conf.subject ?? "תשלום אושר - משתתף חדש באתגר");
+  const subject = subjectPrefix(appEnv) + (conf.subject ?? `תשלום אושר - ${cfg.challenge.name}`);
   const title = "תשלום אושר";
-  const intro = `התשלום של משתתף/ת חדש/ה לאתגר "${cfg.challenge.name}" אושר בממשק הניהול.`;
+  const intro = `התשלום של משתתף/ת חדש/ה ב"${cfg.challenge.name}" אושר בממשק הניהול.`;
   const rows: [string, string][] = [
     ["שם מלא", row.full_name],
     ["טלפון", row.phone],
@@ -115,7 +115,7 @@ export function paymentApprovedEmail(cfg: ResolvedConfig, row: RegistrationRow, 
     ["מועד האישור", jerusalemTime(approvedAt)],
   ];
   const cta = adminUrl ? { href: adminUrl, label: "לממשק ניהול הרוכשים" } : null;
-  const footer = `התראה אוטומטית מאתר האתגר · מזהה הרשמה ${row.registration_id}`;
+  const footer = `התראה אוטומטית מהאתר · מזהה הרשמה ${row.registration_id}`;
   return { subject, html: layout(title, intro, rows, cta, footer), text: textOf(title, intro, rows, cta, footer) };
 }
 
