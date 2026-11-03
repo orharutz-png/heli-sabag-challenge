@@ -22,7 +22,11 @@ export type PaymentStatus =
   | "paid"
   | "failed"
   /** A second row for an email already registered in this cohort (cross-instance race). Kept, never deleted. */
-  | "duplicate";
+  | "duplicate"
+  /** v1.6 purchase desk projections (the ledger tab is the source of truth; these keep the sheet readable). */
+  | "payment_rejected"
+  | "refund_pending"
+  | "refunded";
 
 export type RegistrationRow = {
   registration_id: string;

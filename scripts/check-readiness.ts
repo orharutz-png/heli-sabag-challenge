@@ -58,6 +58,12 @@ if (cfg.registration.mode === "paid" && pre) {
   if (p === "mock") blockers.push("Payment provider is the mock (not allowed in production)");
   else if (p === "manual") {
     notes.push("Manual payment: the business verifies each payment and sends access itself");
+    if (cfg.registration.paid!.purchaseDesk?.enabled) {
+      const accounts = (e.ADMIN_ACCOUNTS ?? "").split(/[;\n]/).map((x) => x.trim().split(":")).filter((x) => x.length >= 3 && /^[A-Za-z0-9_-]{2,32}$/.test(x[0]!) && ["owner", "manager", "viewer"].includes(x[1]!) && x.slice(2).join(":").length >= 12);
+      if (!accounts.some((a) => a[1] === "owner")) blockers.push("purchaseDesk enabled but ADMIN_ACCOUNTS has no valid owner (name:owner:password, password ≥ 12 characters)");
+      else notes.push(`Purchase desk ON: /admin with ${accounts.length} account(s). Access opens only after an owner approves a payment checked in Grow.`);
+      if (!cfg.whatsapp.groupUrl) notes.push("Purchase desk: whatsapp.groupUrl is not set — the personal access page will show the 'pending' text");
+    }
     const g = cfg.registration.paid!.growNotify;
     if (g?.enabled) {
       if (!e.GROW_NOTIFY_TOKEN || !/^[A-Za-z0-9]{32,128}$/.test(e.GROW_NOTIFY_TOKEN)) blockers.push("growNotify enabled but GROW_NOTIFY_TOKEN is missing or not 32–128 letters/digits");

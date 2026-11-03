@@ -30,6 +30,16 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // v1.6: the admin desk and personal access pages are private — never indexed or cached, and never sent as a referrer
+      // to another site ("same-origin", not "no-referrer": the latter makes browsers send Origin: null on POST forms).
+      ...["/admin", "/admin/:path*", "/access/:path*", "/api/admin/:path*", "/api/access/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "Referrer-Policy", value: "same-origin" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+        ],
+      })),
     ];
   },
 };

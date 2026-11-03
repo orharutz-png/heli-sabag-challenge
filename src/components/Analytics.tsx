@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+
+/** v1.6: no tracking tags on the admin desk or on personal access pages (their URLs carry a personal token). */
+const PRIVATE_PATH = /^\/(admin|access)(\/|$)/;
 
 type Props = { ga4Id: string | null; pixelId: string | null; consentRequired: boolean; consentText: string };
 type QueuedEvent = { name: "registration" | "lead" | "purchase"; params: Record<string, string | number> };
@@ -98,7 +102,8 @@ function choose(v: "granted" | "denied") {
 
 /** Optional GA4 / Meta Pixel. Nothing loads if no IDs are configured, or before consent when required. */
 export function Analytics({ ga4Id, pixelId, consentRequired, consentText }: Props) {
-  const enabled = Boolean(ga4Id || pixelId);
+  const path = usePathname() ?? "";
+  const enabled = Boolean(ga4Id || pixelId) && !PRIVATE_PATH.test(path);
   // "ssr" on the server; the stored choice (or null) in the browser.
   const choice = useSyncExternalStore(subscribe, () => read() ?? "none", () => "ssr");
 

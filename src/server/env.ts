@@ -26,6 +26,12 @@ const schema = z.object({
   GROW_API_PAGE_CODE: z.string().optional(),
   GROW_API_USER_ID: z.string().optional(),
   GROW_API_KEY: z.string().optional(),
+  /**
+   * v1.6 purchase desk accounts: "name:role:password" entries separated by ";" or new lines.
+   * role = owner (approve, reject, refunds, export) | manager (match, review, flag, mark sent) | viewer (read only).
+   * name: 2–32 letters/digits/_-; password: at least 12 characters. Unset/invalid = /admin answers 404.
+   */
+  ADMIN_ACCOUNTS: z.string().optional(),
   DATA_DIR: z.string().default(".data"),
   /** v1.1.2: minimum duration of sheet-touching /api/register responses — reduces (does not eliminate) timing differences. */
   REGISTRATION_MIN_RESPONSE_MS: z.coerce.number().int().min(0).max(10_000).default(1500),

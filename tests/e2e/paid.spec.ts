@@ -59,4 +59,10 @@ test.describe("paid challenge (mock provider, signed webhook)", () => {
     const r = await request.post("/api/payments/grow/notify/e2eGrowNotifyToken0123456789abcdefXYZ", { data: "{}" });
     expect(r.status()).toBe(404);
   });
+
+  test("v1.6: no admin desk without a purchase-desk config (404 even with ADMIN_ACCOUNTS set)", async ({ request }) => {
+    expect((await request.get("/admin")).status()).toBe(404);
+    expect((await request.post("/api/admin/login", { form: { name: "or", password: "e2e-owner-password" } })).status()).toBe(404);
+    expect((await request.get("/access/11111111-2222-3333-4444-555555555555.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")).status()).toBe(200);
+  });
 });

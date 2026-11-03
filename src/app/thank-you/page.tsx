@@ -3,12 +3,12 @@ import { cookies } from "next/headers";
 import { getConfig } from "@/server/config";
 import { serverNow } from "@/server/clock";
 import { getSheet } from "@/server/sheets";
-import { portalPassword, SetupBlockedError } from "@/server/env";
 import { readRegistrationReceipt, REG_COOKIE } from "@/server/session";
 import { TrackEvent } from "@/components/Analytics";
 import { PaymentStatusPoller } from "@/components/Refreshers";
-import { CopyButton } from "@/components/CopyButton";
-import type { ResolvedConfig } from "@/config/resolve";
+import { AccessDetails as Access } from "@/components/AccessDetails";
+import { purchaseDeskEnabled } from "@/server/purchases/store";
+import { registrationHasAccess } from "@/server/purchases/access";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
@@ -21,78 +21,6 @@ function Status({ icon, title, text, children }: { icon: string; title: string; 
       {text && <p className="lead">{text}</p>}
       {children}
     </section>
-  );
-}
-
-function Access({ cfg }: { cfg: ResolvedConfig }) {
-  const T = cfg.thankYou;
-  const portalOn = cfg.portalEnabled;
-  // v1.3: with the portal off the password is never read, so it can't reach the HTML.
-  let password: string | null = null;
-  if (portalOn) {
-    try {
-      password = portalPassword();
-    } catch (e) {
-      if (!(e instanceof SetupBlockedError)) throw e;
-    }
-  }
-  const whatsapp = cfg.whatsapp.groupUrl ? (
-    <a className="btn btn-whatsapp btn-block" href={cfg.whatsapp.groupUrl} target="_blank" rel="noopener noreferrer">{T.whatsappLabel}</a>
-  ) : T.whatsappPendingText ? (
-    // Neutral "coming soon" state: no inactive button presented as active.
-    <div className="alert alert-info" role="note" data-testid="whatsapp-pending">{T.whatsappPendingText}</div>
-  ) : (
-    <div className="alert alert-error">קישור קבוצת ה-WhatsApp ממתין להגדרה</div>
-  );
-  const portal = portalOn ? (
-    <>
-      {/* portalLabel/passwordLabel are required by the schema while the portal is enabled. */}
-      <Link className="btn btn-primary btn-block" href="/portal">{T.portalLabel!}</Link>
-      {password ? (
-        <div className="secret">
-          <div>
-            <div className="form-note">{T.passwordLabel!}</div>
-            <code data-testid="portal-password">{password}</code>
-          </div>
-          <CopyButton value={password} />
-        </div>
-      ) : (
-        <div className="alert alert-error">סיסמת הפורטל ממתינה להגדרה</div>
-      )}
-    </>
-  ) : null;
-
-  // v1.0 layout when no step copy is configured.
-  if (!T.whatsappText && !T.portalText && !T.nextStep) {
-    return (
-      <div className="access" data-testid="access-details">
-        {whatsapp}
-        {portal}
-      </div>
-    );
-  }
-  return (
-    <div className="access" data-testid="access-details">
-      <ol className="ty-steps">
-        <li className="ty-step">
-          {T.whatsappText && <p>{T.whatsappText}</p>}
-          {whatsapp}
-        </li>
-        {portal && (
-          <li className="ty-step">
-            {T.portalText && <p>{T.portalText}</p>}
-            {portal}
-          </li>
-        )}
-        {T.nextStep && (
-          <li className="ty-step">
-            <h2 className="ty-step-title">{T.nextStep.title}</h2>
-            <p>{T.nextStep.text}</p>
-          </li>
-        )}
-      </ol>
-      {T.signoff && <p className="ty-signoff">{T.signoff}</p>}
-    </div>
   );
 }
 
@@ -140,6 +68,26 @@ export default async function ThankYouPage() {
   }
 
   if (receipt.m === "manual") {
+    // v1.6 purchase desk: this browser's registration shows access ONLY after an admin approved the payment
+    // (ledger), never because of a provider notification or a success URL.
+    if (purchaseDeskEnabled(cfg)) {
+      const approved = await registrationHasAccess(cfg, getSheet(), receipt.rid).catch(() => false);
+      if (approved) {
+        const paid = cfg.registration.paid!;
+        return (
+          <Status icon="✓" title={T.title} text={T.text}>
+            <Access cfg={cfg} />
+            <TrackEvent name="purchase" id={receipt.rid} value={paid.price} currency={paid.currency} />
+          </Status>
+        );
+      }
+      return (
+        <Status icon="⏳" title={T.manualPendingTitle} text={T.manualPendingText}>
+          <PaymentStatusPoller until="paid" />
+          <TrackEvent name="lead" id={receipt.rid} />
+        </Status>
+      );
+    }
     return (
       <Status icon="⏳" title={T.manualPendingTitle} text={T.manualPendingText}>
         <TrackEvent name="lead" id={receipt.rid} />

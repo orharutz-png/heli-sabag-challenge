@@ -36,7 +36,7 @@ export function RefreshEvery({ ms }: { ms: number | null }) {
 }
 
 /** Thank-you page while a payment is pending: poll status only, reload when it changes. */
-export function PaymentStatusPoller() {
+export function PaymentStatusPoller({ until }: { until?: string } = {}) {
   useEffect(() => {
     let n = 0;
     const t = setInterval(async () => {
@@ -45,7 +45,7 @@ export function PaymentStatusPoller() {
       try {
         const res = await fetch("/api/registration/status", { cache: "no-store" });
         const data = (await res.json()) as { status?: string };
-        if (data.status && data.status !== "pending_payment") {
+        if (data.status && (until ? data.status === until : data.status !== "pending_payment")) {
           clearInterval(t);
           window.location.reload();
         }
@@ -54,6 +54,6 @@ export function PaymentStatusPoller() {
       }
     }, 4000);
     return () => clearInterval(t);
-  }, []);
+  }, [until]);
   return null;
 }

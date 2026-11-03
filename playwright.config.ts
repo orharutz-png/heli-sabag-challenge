@@ -14,6 +14,8 @@ const common = {
   MOCK_PAYMENT_WEBHOOK_SECRET: "e2e-mock-webhook-secret",
   // v1.5: set on EVERY profile, to prove the Grow endpoint stays 404 wherever growNotify is off or payments are closed.
   GROW_NOTIFY_TOKEN: "e2eGrowNotifyToken0123456789abcdefXYZ",
+  // v1.6: set on EVERY profile, to prove /admin stays 404 wherever the purchase desk is off.
+  ADMIN_ACCOUNTS: "or:owner:e2e-owner-password;christina:manager:e2e-manager-password;guest:viewer:e2e-viewer-password",
 };
 const server = (profile: string, port: number) => ({
   command: `npx next start -p ${port}`,

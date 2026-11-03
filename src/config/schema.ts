@@ -125,6 +125,23 @@ const paidSettings = z.object({
     })
     .nullable()
     .default(null),
+  /**
+   * v1.6 — purchase desk ("manual" provider only): admin dashboard at /admin (accounts in ADMIN_ACCOUNTS),
+   * append-only action ledger in the sheet, manual approval after checking the payment in the provider's
+   * own dashboard, and a personal access page (/access/<token>) that opens ONLY after that approval.
+   * A provider notification (e.g. Grow) is never proof of payment and never opens access by itself.
+   */
+  purchaseDesk: z
+    .object({
+      enabled: z.boolean().default(false),
+      /**
+       * WhatsApp/SMS welcome message the admin copies after approval. Placeholders: {name} (first name),
+       * {link} (the buyer's personal access page). A default Hebrew text is used when null.
+       */
+      welcomeMessage: z.string().nullable().default(null),
+    })
+    .nullable()
+    .default(null),
 });
 
 export const clientConfigSchema = z
@@ -378,6 +395,13 @@ export const clientConfigSchema = z
     }
     if (cfg.registration.mode === "free" && cfg.registration.paid) {
       ctx.addIssue({ code: "custom", path: ["registration", "paid"], message: "Free mode must not define payment settings" });
+    }
+    if (cfg.registration.paid?.purchaseDesk?.enabled && cfg.registration.paid.provider !== "manual") {
+      ctx.addIssue({ code: "custom", path: ["registration", "paid", "purchaseDesk"], message: "purchaseDesk is only for the \"manual\" provider" });
+    }
+    const wm = cfg.registration.paid?.purchaseDesk?.welcomeMessage;
+    if (wm && !wm.includes("{link}")) {
+      ctx.addIssue({ code: "custom", path: ["registration", "paid", "purchaseDesk", "welcomeMessage"], message: "welcomeMessage must contain {link}" });
     }
     if (cfg.registration.paid?.growNotify?.enabled && cfg.registration.paid.provider !== "manual") {
       ctx.addIssue({ code: "custom", path: ["registration", "paid", "growNotify"], message: "growNotify is only for the \"manual\" provider (Grow fixed payment link)" });

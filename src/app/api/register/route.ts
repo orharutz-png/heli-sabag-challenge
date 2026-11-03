@@ -10,6 +10,8 @@ import { clientIp, isSameOrigin, jsonError, logEvent, waitUntilElapsed } from "@
 import { rateLimit } from "@/server/rate-limit";
 import { env, SetupBlockedError } from "@/server/env";
 import { SheetError } from "@/server/sheets/types";
+import { purchaseDeskEnabled, recordSource } from "@/server/purchases/store";
+import { registrationInputSchema } from "@/lib/registration-input";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,13 @@ export async function POST(req: Request) {
     if (!result.ok) {
       logEvent("registration_rejected", { code: result.code });
       return jsonError(result.status, result.code, result.message, result.fieldErrors ? { fieldErrors: result.fieldErrors } : {});
+    }
+    // v1.6: campaign source next to the registration (purchase desk only; best effort, never fails the request).
+    if (purchaseDeskEnabled(cfg) && !result.duplicate) {
+      const src = registrationInputSchema.shape.source.parse((body as { source?: unknown })?.source);
+      if (src && Object.values(src).some(Boolean)) {
+        await recordSource(cfg, sheet, result.registrationId, src as Record<string, string>, now).catch(() => logEvent("source_save_failed", {}));
+      }
     }
     const workMs = Date.now() - startedAt;
     await pad();

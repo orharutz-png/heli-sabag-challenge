@@ -255,11 +255,12 @@ describe("v1.5 Grow notify — matching never guesses", () => {
     const rows: RegistrationRow[] = [
       { ...base, phone: "0509999999", email: "x@example.com" },
       { ...base, registration_id: "c", cohort_id: "other" },
-      { ...base, registration_id: "p", payment_status: "paid" },
       { ...base, registration_id: "q", payment_status: "pre_registered" },
       { ...base, registration_id: "s", payment_status: "pending_payment", payment_provider: "mock" },
     ];
     expect(matchRegistration(rows, n, cfg.challenge.cohortId).kind).toBe("unmatched");
+    // v1.6: an already approved row of the same person → possible second charge.
+    expect(matchRegistration([...rows, { ...base, registration_id: "p", payment_status: "paid" }], n, cfg.challenge.cohortId).kind).toBe("already_linked");
   });
 
   it("the person already has a linked payment → already_linked (possible second charge), even with a free older row", () => {

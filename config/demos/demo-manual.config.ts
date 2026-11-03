@@ -14,6 +14,8 @@ export default defineClientConfig({
       manualCheckoutUrl: "https://example.com/demo-payment-page",
       // v1.5: Grow server notifications are recorded/linked only (endpoint 404 without GROW_NOTIFY_TOKEN).
       growNotify: { enabled: true, paymentLinkProcessId: "12128" },
+      // v1.6: purchase desk (/admin; endpoint 404 without ADMIN_ACCOUNTS).
+      purchaseDesk: { enabled: true, welcomeMessage: null },
     },
   },
 });

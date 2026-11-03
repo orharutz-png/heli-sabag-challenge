@@ -34,6 +34,23 @@ export const registrationInputSchema = z.object({
   website: z.string().max(0).optional().default(""),
   /** Random per form load; prevents double-submit duplicates. */
   requestKey: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(),
+  /**
+   * v1.6: first-touch campaign source captured by the form (UTM parameters, click-id TYPE only, landing path,
+   * referrer host). Optional; malformed values are dropped instead of failing the registration.
+   */
+  source: z
+    .object({
+      utm_source: z.string().max(150).optional(),
+      utm_medium: z.string().max(150).optional(),
+      utm_campaign: z.string().max(150).optional(),
+      utm_content: z.string().max(150).optional(),
+      utm_term: z.string().max(150).optional(),
+      click_id: z.enum(["fbclid", "gclid", "ttclid", "msclkid", ""]).optional(),
+      landing_path: z.string().max(150).optional(),
+      referrer_host: z.string().max(150).optional(),
+    })
+    .optional()
+    .catch(undefined),
 });
 
 export type RegistrationInput = z.infer<typeof registrationInputSchema>;

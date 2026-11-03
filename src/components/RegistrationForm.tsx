@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Consent = { id: string; label: string; required: boolean; link?: { label: string; href: string } };
 type FieldCopy = { label?: string; placeholder?: string };
@@ -13,10 +13,49 @@ type Props = {
   messages?: Messages;
 };
 
+const SOURCE_KEY = "cf_src";
+const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+const CLICK_IDS = ["fbclid", "gclid", "ttclid", "msclkid"] as const;
+
+/**
+ * v1.6: first-touch campaign source for this tab (sessionStorage). Only UTM values, the TYPE of an ad click id
+ * (never its value), the landing path and the referrer's host are kept — no query values beyond UTM.
+ */
+function readSource(): Record<string, string> | undefined {
+  try {
+    const saved = sessionStorage.getItem(SOURCE_KEY);
+    if (saved) return JSON.parse(saved) as Record<string, string>;
+    const q = new URLSearchParams(window.location.search);
+    const src: Record<string, string> = {};
+    for (const k of UTM) {
+      const v = q.get(k);
+      if (v) src[k] = v.slice(0, 150);
+    }
+    const click = CLICK_IDS.find((k) => q.has(k));
+    if (click) src.click_id = click;
+    src.landing_path = window.location.pathname.slice(0, 150);
+    if (document.referrer) {
+      try {
+        const host = new URL(document.referrer).host;
+        if (host && host !== window.location.host) src.referrer_host = host.slice(0, 150);
+      } catch {
+        /* ignore */
+      }
+    }
+    sessionStorage.setItem(SOURCE_KEY, JSON.stringify(src));
+    return src;
+  } catch {
+    return undefined;
+  }
+}
+
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 
 export function RegistrationForm({ submitLabel, consents, note, fields = {}, messages = {} }: Props) {
   const [requestKey] = useState(newKey);
+  useEffect(() => {
+    readSource();
+  }, []);
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +79,7 @@ export function RegistrationForm({ submitLabel, consents, note, fields = {}, mes
           website: String(fd.get("website") ?? ""),
           consents: Object.fromEntries(consents.map((c) => [c.id, fd.get(`consent_${c.id}`) === "on"])),
           requestKey,
+          source: readSource(),
         }),
         signal: AbortSignal.timeout(20_000),
       });

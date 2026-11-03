@@ -236,7 +236,10 @@ export type GrowMatch =
 export function matchRegistration(rows: RegistrationRow[], n: GrowNotification, cohortId: string): GrowMatch {
   const phone = normalizeIlPhone(n.phone);
   const email = n.email.includes("@") ? n.email : "";
-  const pending = rows.filter((r) => r.cohort_id === cohortId && r.challenge_type === "paid" && r.payment_provider === "manual" && r.payment_status === "pending_manual_verification");
+  // v1.6: approved / refunded rows of the same person count too — a new payment from them is a possible second charge.
+  const pending = rows.filter(
+    (r) => r.cohort_id === cohortId && r.challenge_type === "paid" && r.payment_provider === "manual" && ["pending_manual_verification", "paid", "refund_pending", "refunded"].includes(r.payment_status),
+  );
   const byPhone = phone ? pending.filter((r) => normalizeIlPhone(r.phone) === phone) : [];
   let candidates: RegistrationRow[];
   let basis: string;
@@ -252,7 +255,7 @@ export function matchRegistration(rows: RegistrationRow[], n: GrowNotification, 
   const people = new Set(candidates.map((r) => `${normalizeIlPhone(r.phone)}|${r.email.toLowerCase()}`));
   if (people.size > 1) return { kind: "ambiguous", basis, candidates: candidates.length };
   // This person already has a linked Grow payment → a second payment is flagged, never silently attached.
-  if (candidates.some((r) => r.transaction_id)) return { kind: "already_linked", basis, candidates: candidates.length };
+  if (candidates.some((r) => r.transaction_id || r.payment_status !== "pending_manual_verification")) return { kind: "already_linked", basis, candidates: candidates.length };
   return { kind: "linked", row: candidates[candidates.length - 1]!, basis, candidates: candidates.length };
 }
 
