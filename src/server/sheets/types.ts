@@ -73,6 +73,12 @@ export interface RegistrationSheet {
   /** All data rows of a log tab (header excluded), in sheet order. */
   listLog(tab: string): Promise<string[][]>;
   appendLog(tab: string, values: string[]): Promise<void>;
+  /**
+   * v1.6: read the registrations tab and several log tabs in ONE request (Google: values:batchGet), creating
+   * missing log tabs with their headers. Keeps the admin desk and status checks well under the Sheets
+   * read quota (60 reads/minute per user).
+   */
+  readTabs(tab: string, logs: { tab: string; headers: readonly string[] }[]): Promise<{ rows: RegistrationRow[]; logs: string[][][] }>;
 }
 
 export class SheetError extends Error {

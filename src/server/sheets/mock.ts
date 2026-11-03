@@ -83,6 +83,10 @@ export class MockSheet implements RegistrationSheet {
     if (!t) throw new SheetError(`Tab "${tab}" missing`);
     t.rows.push([...values]);
   }
+  async readTabs(tab: string, logs: { tab: string; headers: readonly string[] }[]) {
+    for (const l of logs) await this.ensureLogTab(l.tab, l.headers);
+    return { rows: await this.listAll(tab), logs: await Promise.all(logs.map((l) => this.listLog(l.tab))) };
+  }
   /** Test helper. */
   logSnapshot(): LogBook {
     return JSON.parse(JSON.stringify(this.logs)) as LogBook;

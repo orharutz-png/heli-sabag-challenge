@@ -18,20 +18,58 @@ export const purchaseDeskEnabled = (cfg: ResolvedConfig) => {
   return !!p && p.provider === "manual" && !!p.purchaseDesk?.enabled;
 };
 
+/** Fresh state in ONE sheet read (registrations + Grow log + ledger). Used for every decision that writes. */
 export async function loadDesk(cfg: ResolvedConfig, sheet: RegistrationSheet): Promise<DeskState> {
-  await Promise.all([sheet.ensureLogTab(ledgerTab(cfg), LEDGER_HEADERS), sheet.ensureLogTab(growTab(cfg), GROW_LOG_HEADERS)]);
-  const [rows, growLog, ledger] = await Promise.all([sheet.listAll(cfg.challenge.sheetTabName), sheet.listLog(growTab(cfg)), sheet.listLog(ledgerTab(cfg))]);
-  return fold({ rows, growHeaders: GROW_LOG_HEADERS, growLog, ledger, cohortId: cfg.challenge.cohortId, price: cfg.registration.paid!.price });
+  const r = await sheet.readTabs(cfg.challenge.sheetTabName, [
+    { tab: growTab(cfg), headers: GROW_LOG_HEADERS },
+    { tab: ledgerTab(cfg), headers: LEDGER_HEADERS },
+  ]);
+  return fold({ rows: r.rows, growHeaders: GROW_LOG_HEADERS, growLog: r.logs[0]!, ledger: r.logs[1]!, cohortId: cfg.challenge.cohortId, price: cfg.registration.paid!.price });
 }
 
-export async function loadSources(cfg: ResolvedConfig, sheet: RegistrationSheet): Promise<Map<string, Record<string, string>>> {
-  await sheet.ensureLogTab(sourcesTab(cfg), SOURCE_HEADERS);
+const g = globalThis as unknown as { __cfDeskCache?: { key: string; at: number; state: Promise<DeskState> } };
+
+/**
+ * Read-only paths that buyers can trigger repeatedly (thank-you poll, status, personal page): share one read
+ * per instance for a few seconds, so refreshing cannot exhaust the Sheets quota. Never used before a write.
+ */
+export function loadDeskCached(cfg: ResolvedConfig, sheet: RegistrationSheet, maxAgeMs = 5_000): Promise<DeskState> {
+  const key = `${cfg.challenge.cohortId}`;
+  const c = g.__cfDeskCache;
+  if (c && c.key === key && Date.now() - c.at < maxAgeMs) return c.state;
+  const state = loadDesk(cfg, sheet);
+  g.__cfDeskCache = { key, at: Date.now(), state };
+  state.catch(() => {
+    if (g.__cfDeskCache?.state === state) g.__cfDeskCache = undefined;
+  });
+  return state;
+}
+
+/** Admin page: desk + campaign sources + notification outbox in ONE sheet read. */
+export async function loadDeskBundle(cfg: ResolvedConfig, sheet: RegistrationSheet, outbox: { tab: string; headers: readonly string[] } | null) {
+  const tabs = [
+    { tab: growTab(cfg), headers: GROW_LOG_HEADERS },
+    { tab: ledgerTab(cfg), headers: LEDGER_HEADERS },
+    { tab: sourcesTab(cfg), headers: SOURCE_HEADERS },
+    ...(outbox ? [outbox] : []),
+  ];
+  const r = await sheet.readTabs(cfg.challenge.sheetTabName, tabs);
+  const state = fold({ rows: r.rows, growHeaders: GROW_LOG_HEADERS, growLog: r.logs[0]!, ledger: r.logs[1]!, cohortId: cfg.challenge.cohortId, price: cfg.registration.paid!.price });
+  return { state, sources: sourcesFromRows(r.logs[2]!), outboxRows: outbox ? r.logs[3]! : [] };
+}
+
+function sourcesFromRows(rows: string[][]) {
   const out = new Map<string, Record<string, string>>();
-  for (const r of await sheet.listLog(sourcesTab(cfg))) {
+  for (const r of rows) {
     const rec = Object.fromEntries(SOURCE_HEADERS.map((h, i) => [h, (r[i] ?? "").replace(/^'([=+\-@])/, "$1")]));
     if (rec.registration_id && !out.has(rec.registration_id)) out.set(rec.registration_id, rec);
   }
   return out;
+}
+
+export async function loadSources(cfg: ResolvedConfig, sheet: RegistrationSheet): Promise<Map<string, Record<string, string>>> {
+  await sheet.ensureLogTab(sourcesTab(cfg), SOURCE_HEADERS);
+  return sourcesFromRows(await sheet.listLog(sourcesTab(cfg)));
 }
 
 export type ActionRequest = {
@@ -67,6 +105,7 @@ export async function recordAction(cfg: ResolvedConfig, sheet: RegistrationSheet
     };
     const reason = check(before, ev, cfg.registration.paid!.price);
     if (reason) return { ok: false, reason };
+    g.__cfDeskCache = undefined;
     await sheet.appendLog(ledgerTab(cfg), ledgerRowValues(ev).map((v, i) => (LEDGER_HEADERS[i] === "data" ? v : safeCell(v, 500))));
     const after = await loadDesk(cfg, sheet);
     const r = after.results.get(ev.eventId);

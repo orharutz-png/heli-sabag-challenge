@@ -37,6 +37,8 @@ test.describe("v1.6 purchase desk (manual + Grow notifications)", () => {
     await expect(page.getByRole("heading", { name: "קיבלנו את הפרטים" })).toBeVisible();
     await expectNoAccess(page);
     expect(await (await page.request.get("/api/registration/status")).json()).toMatchObject({ status: "pending_manual_verification" });
+    // Leave the thank-you page: its poller reloads it once the approval lands, which would race later navigations.
+    await page.goto("/privacy");
 
     // The admin desk is a separate browser (the buyer's cookies stay out of it).
     const adminCtx = await browser.newContext({ extraHTTPHeaders: { "x-test-now": NOW }, locale: "he-IL" });

@@ -36,12 +36,12 @@ export function RefreshEvery({ ms }: { ms: number | null }) {
 }
 
 /** Thank-you page while a payment is pending: poll status only, reload when it changes. */
-export function PaymentStatusPoller({ until }: { until?: string } = {}) {
+export function PaymentStatusPoller({ until, everyMs = 4000, maxPolls = 30 }: { until?: string; everyMs?: number; maxPolls?: number } = {}) {
   useEffect(() => {
     let n = 0;
     const t = setInterval(async () => {
       n += 1;
-      if (n > 30) return clearInterval(t);
+      if (n > maxPolls) return clearInterval(t);
       try {
         const res = await fetch("/api/registration/status", { cache: "no-store" });
         const data = (await res.json()) as { status?: string };
@@ -52,8 +52,8 @@ export function PaymentStatusPoller({ until }: { until?: string } = {}) {
       } catch {
         /* keep waiting */
       }
-    }, 4000);
+    }, everyMs);
     return () => clearInterval(t);
-  }, [until]);
+  }, [until, everyMs, maxPolls]);
   return null;
 }

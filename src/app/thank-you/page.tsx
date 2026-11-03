@@ -83,7 +83,7 @@ export default async function ThankYouPage() {
       }
       return (
         <Status icon="⏳" title={T.manualPendingTitle} text={T.manualPendingText}>
-          <PaymentStatusPoller until="paid" />
+          <PaymentStatusPoller until="paid" everyMs={20_000} maxPolls={15} />
           <TrackEvent name="lead" id={receipt.rid} />
         </Status>
       );

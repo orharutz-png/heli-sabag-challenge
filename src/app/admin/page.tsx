@@ -8,10 +8,10 @@ import { CopyButton } from "@/components/CopyButton";
 import { adminAvailable } from "@/server/purchases/guard";
 import { accessToken, adminAccountsHealth, ADMIN_COOKIE, readAdminSession } from "@/server/purchases/auth";
 import { env } from "@/server/env";
-import { outboxSummary } from "@/server/notify/notifications";
+import { OUTBOX_HEADERS, outboxTab, summarizeOutboxRows } from "@/server/notify/notifications";
 import { emailConfigured } from "@/server/notify/resend";
 import { growNotifyEnabled } from "@/server/payments/grow-notify";
-import { loadDesk, loadSources, purchaseDeskEnabled } from "@/server/purchases/store";
+import { loadDeskBundle, purchaseDeskEnabled } from "@/server/purchases/store";
 import { waLink, welcomeMessage } from "@/server/purchases/messages";
 import {
   ACTION_ROLES,
@@ -136,8 +136,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const sheet = getSheet();
   let state: DeskState;
   let sources: Map<string, Record<string, string>>;
+  let outboxRows: string[][] = [];
+  const notifyOn = !!cfg.notifications?.registrationEmail?.enabled || !!cfg.notifications?.paymentApprovedEmail?.enabled;
   try {
-    [state, sources] = await Promise.all([loadDesk(cfg, sheet), loadSources(cfg, sheet)]);
+    // One Sheets read for the whole page (registrations, Grow log, ledger, sources, notifications).
+    ({ state, sources, outboxRows } = await loadDeskBundle(cfg, sheet, notifyOn ? { tab: outboxTab(cfg), headers: OUTBOX_HEADERS } : null));
   } catch {
     return (
       <div className="adm">
@@ -358,8 +361,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     </table>
   );
 
-  const notifyOn = !!cfg.notifications?.registrationEmail?.enabled || !!cfg.notifications?.paymentApprovedEmail?.enabled;
-  const outbox = notifyOn ? await outboxSummary(cfg, sheet).catch(() => []) : [];
+  const outbox = summarizeOutboxRows(outboxRows);
   const notifyFailed = outbox.filter((o) => !o.sent).length;
   const simAllowed = env().APP_ENV !== "production" && admin.role === "owner" && growNotifyEnabled(cfg);
   const selB = selR ? state.buyers.get(selR) : undefined;

@@ -178,7 +178,16 @@ export async function retryPending(cfg: ResolvedConfig, sheet: RegistrationSheet
 
 /** Outbox summary for the admin desk. */
 export async function outboxSummary(cfg: ResolvedConfig, sheet: RegistrationSheet) {
-  const log = await outbox(cfg, sheet);
+  return summarizeOutbox((await sheet.listLog(outboxTab(cfg))).map(outboxRecord));
+}
+
+const outboxRecord = (r: string[]) => Object.fromEntries(OUTBOX_HEADERS.map((h, i) => [h, r[i] ?? ""])) as Record<(typeof OUTBOX_HEADERS)[number], string>;
+
+export function summarizeOutboxRows(rows: string[][]) {
+  return summarizeOutbox(rows.map(outboxRecord));
+}
+
+function summarizeOutbox(log: Record<(typeof OUTBOX_HEADERS)[number], string>[]) {
   const byKey = new Map<string, { rid: string; kind: string; sent: boolean; attempts: number; lastError: string; at: string }>();
   for (const r of log) {
     const k = `${r.kind}:${r.registration_id}`;

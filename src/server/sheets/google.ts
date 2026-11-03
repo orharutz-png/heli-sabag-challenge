@@ -46,12 +46,21 @@ export class GoogleSheet implements RegistrationSheet {
     return json.access_token;
   }
 
+  /** Test hook: how long to wait before retrying a 429 (Google quota). */
+  retryDelaysMs = [1200, 3000];
+
   private async api<T>(pathAndQuery: string, init: RequestInit = {}): Promise<T> {
-    const res = await this.fetchImpl(`https://sheets.googleapis.com/v4/spreadsheets/${this.spreadsheetId}${pathAndQuery}`, {
-      ...init,
-      headers: { authorization: `Bearer ${await this.accessToken()}`, "content-type": "application/json", ...(init.headers ?? {}) },
-      signal: AbortSignal.timeout(10_000),
-    });
+    let res: Response;
+    for (let attempt = 0; ; attempt++) {
+      res = await this.fetchImpl(`https://sheets.googleapis.com/v4/spreadsheets/${this.spreadsheetId}${pathAndQuery}`, {
+        ...init,
+        headers: { authorization: `Bearer ${await this.accessToken()}`, "content-type": "application/json", ...(init.headers ?? {}) },
+        signal: AbortSignal.timeout(10_000),
+      });
+      // v1.6: Sheets quota (429) is per minute — wait briefly and retry instead of failing the request.
+      if (res.status !== 429 || attempt >= this.retryDelaysMs.length) break;
+      await new Promise((r) => setTimeout(r, this.retryDelaysMs[attempt]));
+    }
     if (!res.ok) {
       const status = await res.json().then((j: { error?: { status?: unknown } }) => (typeof j.error?.status === "string" ? j.error.status : ""), () => "");
       throw new SheetError(`Google Sheets API error ${res.status}${status ? ` ${status}` : ""}`);
@@ -129,6 +138,43 @@ export class GoogleSheet implements RegistrationSheet {
   }
 
   private readyLogs = new Set<string>();
+
+  async readTabs(tab: string, logs: { tab: string; headers: readonly string[] }[]) {
+    // 1) create missing log tabs (only on a cold instance; then cached in readyLogs)
+    const missing = logs.filter((l) => !this.readyLogs.has(l.tab));
+    if (missing.length) {
+      const meta = await this.api<{ sheets: { properties: { title: string } }[] }>("?fields=sheets.properties.title");
+      const titles = new Set(meta.sheets.map((s) => s.properties.title));
+      const toCreate = missing.filter((l) => !titles.has(l.tab));
+      if (toCreate.length) {
+        try {
+          await this.api(":batchUpdate", { method: "POST", body: JSON.stringify({ requests: toCreate.map((l) => ({ addSheet: { properties: { title: l.tab } } })) }) });
+        } catch (e) {
+          // Another instance may have created them a moment ago.
+          const again = await this.api<{ sheets: { properties: { title: string } }[] }>("?fields=sheets.properties.title");
+          if (toCreate.some((l) => !again.sheets.some((s) => s.properties.title === l.tab))) throw e;
+        }
+      }
+    }
+    // 2) one read for everything
+    const ranges = [`'${tab.replace(/'/g, "''")}'!A1:L`, ...logs.map((l) => `'${l.tab.replace(/'/g, "''")}'!A1:${this.col(l.headers.length)}`)];
+    const r = await this.api<{ valueRanges?: { values?: string[][] }[] }>(`/values:batchGet?${ranges.map((x) => `ranges=${encodeURIComponent(x)}`).join("&")}`);
+    const vr = r.valueRanges ?? [];
+    const regValues = vr[0]?.values ?? [];
+    if (regValues.length && regValues[0]!.join() !== SHEET_COLUMNS.join()) throw new SheetError(`Tab "${tab}" exists with unexpected headers`);
+    const out: string[][][] = [];
+    const headerWrites: { range: string; values: string[][] }[] = [];
+    logs.forEach((l, i) => {
+      const values = vr[i + 1]?.values ?? [];
+      const head = values[0] ?? [];
+      if (head.length === 0) headerWrites.push({ range: `'${l.tab.replace(/'/g, "''")}'!A1:${this.col(l.headers.length)}1`, values: [[...l.headers]] });
+      else if (head.join() !== l.headers.join()) throw new SheetError(`Tab "${l.tab}" exists with unexpected headers — refusing to write`);
+      out.push(values.slice(1));
+    });
+    if (headerWrites.length) await this.api("/values:batchUpdate", { method: "POST", body: JSON.stringify({ valueInputOption: "RAW", data: headerWrites }) });
+    logs.forEach((l) => this.readyLogs.add(l.tab));
+    return { rows: regValues.slice(1).map(valuesToRow), logs: out };
+  }
 
   /** Column letter for a 1-based index (1 → A, 27 → AA). */
   private col(n: number) {
