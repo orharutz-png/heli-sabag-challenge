@@ -18,4 +18,9 @@ export default defineClientConfig({
       purchaseDesk: { enabled: true, welcomeMessage: null },
     },
   },
+  // v1.6: business email on every new registration (nothing is sent without RESEND_API_KEY + NOTIFY_FROM).
+  notifications: {
+    registrationEmail: { enabled: true, to: ["office@example.com"], subject: null },
+    paymentApprovedEmail: { enabled: false, to: ["office@example.com"], subject: null },
+  },
 });

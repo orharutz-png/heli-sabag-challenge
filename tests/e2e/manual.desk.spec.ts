@@ -162,4 +162,53 @@ test.describe("v1.6 purchase desk (manual + Grow notifications)", () => {
     await expect(admin.locator(".adm-table")).toContainText("ללא שיוך");
     await ctx.close();
   });
+
+  test("simulation (test tool) and email notifications: owner only, labeled, nothing sent without a mail service", async ({ page, browser }) => {
+    const email = `sim-${Date.now()}@example.com`;
+    await page.goto("/");
+    await fillRegistration(page, email);
+    await page.getByLabel("טלפון").fill("0531234599");
+    await page.getByRole("button", { name: "המשך לתשלום" }).click();
+    await expect(page).toHaveURL("https://example.com/demo-payment-page");
+
+    const ctx = await browser.newContext({ extraHTTPHeaders: { "x-test-now": NOW } });
+    const admin = await ctx.newPage();
+    // Manager: no simulation tab, and the endpoint refuses.
+    await login(admin, "christina", "e2e-manager-password");
+    await expect(admin.getByRole("link", { name: "בדיקות (סימולציה)" })).toHaveCount(0);
+    const denied = await admin.request.post("/api/admin/simulate", { form: { phone: "0531234599", back: "/admin" }, maxRedirects: 0, headers: { origin: new URL(admin.url()).origin } });
+    expect(denied.headers().location).toContain("msg=forbidden");
+    await logout(admin);
+
+    await login(admin, "or", "e2e-owner-password");
+    // Notification recorded once, waiting for a mail service (none configured in E2E).
+    await admin.goto("/admin?view=notify");
+    await expect(admin.locator(".adm-card")).toContainText("שירות המייל עדיין לא מוגדר");
+    await expect(admin.locator(".adm-table tr", { hasText: "משתתפת בדיקה" }).first()).toContainText("ממתין להגדרה");
+
+    await admin.goto("/admin?view=sim");
+    await admin.getByLabel("טלפון המשלם").fill("0531234599");
+    await admin.getByLabel("סכום (₪)").fill("197");
+    await admin.getByLabel(/מספר עסקה/).fill("E2E77");
+    await admin.getByRole("button", { name: "שליחת הודעה מדומה" }).click();
+    await expect(admin.getByRole("status")).toContainText("SIM-E2E77");
+    await expect(admin.getByRole("status")).toContainText("שויכה אוטומטית להרשמה");
+    // Same simulated transaction again → duplicate, not a second payment.
+    await admin.goto("/admin?view=sim");
+    await admin.getByLabel("טלפון המשלם").fill("0531234599");
+    await admin.getByLabel("סכום (₪)").fill("197");
+    await admin.getByLabel(/מספר עסקה/).fill("E2E77");
+    await admin.getByRole("button", { name: "שליחת הודעה מדומה" }).click();
+    await expect(admin.getByRole("status")).toContainText("הודעה כפולה");
+
+    await admin.goto(`/admin?view=buyers&q=${encodeURIComponent(email)}`);
+    await admin.getByRole("link", { name: "משתתפת בדיקה" }).first().click();
+    await expect(admin.locator("#detail")).toContainText("בדיקה מדומה");
+    await admin.getByLabel("אני מאשר/ת שזו עסקת בדיקה מדומה — לא אומתה מול Grow").check();
+    await admin.getByRole("button", { name: /אישור תשלום/ }).click();
+    await expect(admin.getByRole("status")).toContainText("התשלום אושר");
+    await admin.goto("/admin?view=log");
+    await expect(admin.locator(".adm-table")).toContainText("(בדיקה מדומה)");
+    await ctx.close();
+  });
 });

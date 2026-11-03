@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getConfig } from "@/server/config";
 import { isPreRegistration } from "@/config/resolve";
 import { getSheet } from "@/server/sheets";
@@ -12,6 +12,9 @@ import { env, SetupBlockedError } from "@/server/env";
 import { SheetError } from "@/server/sheets/types";
 import { purchaseDeskEnabled, recordSource } from "@/server/purchases/store";
 import { registrationInputSchema } from "@/lib/registration-input";
+import { deliver, registrationEmail, retryPending, type Source } from "@/server/notify/notifications";
+import { adminAvailable } from "@/server/purchases/guard";
+import { loadSources } from "@/server/purchases/store";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +52,30 @@ export async function POST(req: Request) {
       if (src && Object.values(src).some(Boolean)) {
         await recordSource(cfg, sheet, result.registrationId, src as Record<string, string>, now).catch(() => logEvent("source_save_failed", {}));
       }
+    }
+    // v1.6: one email to the business per NEW registration — after the response, so it never delays or fails the
+    // registration and never changes timing between new and repeat emails.
+    const notifyConf = cfg.notifications?.registrationEmail;
+    if (notifyConf?.enabled && !result.duplicate) {
+      const src = registrationInputSchema.shape.source.parse((body as { source?: unknown })?.source) as Source | undefined;
+      const origin = cfg.meta.siteUrl ?? new URL(req.url).origin;
+      const adminUrl = adminAvailable(cfg) ? `${origin}/admin` : null;
+      const appEnv = env().APP_ENV;
+      const rid = result.registrationId;
+      after(async () => {
+        try {
+          const row = await sheet.findById(cfg.challenge.sheetTabName, rid);
+          if (row) await deliver(cfg, sheet, rid, "registration", () => ({ to: notifyConf.to, ...registrationEmail(cfg, row, src && Object.values(src).some(Boolean) ? src : undefined, adminUrl, appEnv) }), new Date());
+          await retryPending(cfg, sheet, {
+            sourceOf: async (id) => (purchaseDeskEnabled(cfg) ? (await loadSources(cfg, sheet)).get(id) : undefined),
+            adminUrl,
+            appEnv,
+            now: new Date(),
+          });
+        } catch {
+          logEvent("notify_error", {});
+        }
+      });
     }
     const workMs = Date.now() - startedAt;
     await pad();

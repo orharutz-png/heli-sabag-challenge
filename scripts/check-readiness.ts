@@ -46,6 +46,13 @@ if (pre) {
   notes.push("Portal disabled (portalEnabled: false): /portal and /api/portal/* return 404; PORTAL_PASSWORD not needed");
   if (e.PORTAL_PASSWORD) notes.push("PORTAL_PASSWORD is set but unused — remove it from this environment");
 }
+{
+  const n = cfg.notifications;
+  if (n?.registrationEmail?.enabled || n?.paymentApprovedEmail?.enabled) {
+    if (!e.RESEND_API_KEY || !e.NOTIFY_FROM) blockers.push("Email notifications enabled but RESEND_API_KEY / NOTIFY_FROM are not set (notifications would only be logged as not_configured)");
+    else notes.push(`Email notifications ON → ${[...(n.registrationEmail?.enabled ? n.registrationEmail.to : [])].join(", ")}; payment-approved email ${n.paymentApprovedEmail?.enabled ? "ON" : "off"}. Send one real test registration.`);
+  }
+}
 if (!e.SESSION_SECRET || e.SESSION_SECRET.length < 32) blockers.push("SESSION_SECRET missing or shorter than 32 (signs the thank-you receipt, needed even without a portal)");
 if (e.SHEETS_MODE !== "google") blockers.push("SHEETS_MODE must be google");
 else if (!e.GOOGLE_SHEETS_SPREADSHEET_ID || !e.GOOGLE_SERVICE_ACCOUNT_EMAIL || !e.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY) blockers.push("Google Sheets credentials incomplete");

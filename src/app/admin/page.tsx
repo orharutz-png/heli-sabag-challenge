@@ -8,6 +8,9 @@ import { CopyButton } from "@/components/CopyButton";
 import { adminAvailable } from "@/server/purchases/guard";
 import { accessToken, adminAccountsHealth, ADMIN_COOKIE, readAdminSession } from "@/server/purchases/auth";
 import { env } from "@/server/env";
+import { outboxSummary } from "@/server/notify/notifications";
+import { emailConfigured } from "@/server/notify/resend";
+import { growNotifyEnabled } from "@/server/payments/grow-notify";
 import { loadDesk, loadSources, purchaseDeskEnabled } from "@/server/purchases/store";
 import { waLink, welcomeMessage } from "@/server/purchases/messages";
 import {
@@ -58,7 +61,7 @@ function Pill({ s, label }: { s: string; label: string }) {
   return <span className={`adm-pill adm-pill-${s}`}>{label}</span>;
 }
 
-function ActionForm({ action, back, rid, tx, label, kind = "secondary", children, confirm }: { action: LedgerAction; back: string; rid?: string; tx?: string; label: string; kind?: "primary" | "secondary" | "danger"; children?: React.ReactNode; confirm?: boolean }) {
+function ActionForm({ action, back, rid, tx, label, kind = "secondary", children, confirm, simulated }: { action: LedgerAction; back: string; rid?: string; tx?: string; label: string; kind?: "primary" | "secondary" | "danger"; children?: React.ReactNode; confirm?: boolean; simulated?: boolean }) {
   return (
     <form method="post" action="/api/admin/action" className="adm-act">
       <input type="hidden" name="action" value={action} />
@@ -66,9 +69,10 @@ function ActionForm({ action, back, rid, tx, label, kind = "secondary", children
       {rid && <input type="hidden" name="rid" value={rid} />}
       {tx && <input type="hidden" name="tx" value={tx} />}
       {children}
+      {simulated && <input type="hidden" name="simulated" value="yes" />}
       {confirm && (
         <label className="adm-check">
-          <input type="checkbox" name="confirm" value="yes" required /> וידאתי בממשק Grow
+          <input type="checkbox" name="confirm" value="yes" required /> {simulated ? "אני מאשר/ת שזו עסקת בדיקה מדומה — לא אומתה מול Grow" : "וידאתי בממשק Grow"}
         </label>
       )}
       <button type="submit" className={`btn btn-${kind === "danger" ? "secondary adm-danger" : kind}`}>{label}</button>
@@ -181,7 +185,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const buyerLabel = (b: Buyer) => `${b.row.full_name} · ${b.row.phone} · ${fmt(b.row.created_at)}`;
   const linkable = buyers.filter((b) => b.row.challenge_type === "paid" && !b.paid && !["pre_registered", "free", "duplicate"].includes(b.row.payment_status));
 
-  const flash = msg ? (msg.startsWith("ok_") ? <div className="alert alert-ok" role="status">{OK_HE[msg.slice(3) as LedgerAction] ?? "נשמר"}</div> : <div className="alert alert-error" role="alert">{REASON_HE[msg] ?? (msg === "rate" ? "יותר מדי פעולות. נסו שוב בעוד כמה דקות." : msg === "unavailable" ? "הגיליון לא זמין כרגע. שום דבר לא נשמר." : "הפעולה לא בוצעה")}</div>) : null;
+  const SIM_HE: Record<string, string> = { linked: "שויכה אוטומטית להרשמה", unmatched: "לא נמצאה הרשמה מתאימה", ambiguous: "כמה אנשים עם אותו טלפון — דורש שיוך ידני", already_linked: "לאדם הזה כבר יש תשלום — חשד לכפילות", amount_mismatch: "סכום שגוי", not_paid: "לא שולם", duplicate: "הודעה כפולה — לא נקלטה שוב", malformed: "הודעה לא תקינה" };
+  const flash = msg.startsWith("sim_") ? (
+    <div className="alert alert-ok" role="status">הודעת בדיקה מדומה {one(sp.simtx)} נקלטה: {SIM_HE[msg.slice(4)] ?? msg.slice(4)}. זו לא עסקה אמיתית.</div>
+  ) : msg.startsWith("notify_") ? (
+    <div className="alert alert-ok" role="status">נשלחו מחדש {msg.slice(7)} התראות.</div>
+  ) : msg ? (msg.startsWith("ok_") ? <div className="alert alert-ok" role="status">{OK_HE[msg.slice(3) as LedgerAction] ?? "נשמר"}</div> : <div className="alert alert-error" role="alert">{REASON_HE[msg] ?? (msg === "rate" ? "יותר מדי פעולות. נסו שוב בעוד כמה דקות." : msg === "unavailable" ? "הגיליון לא זמין כרגע. שום דבר לא נשמר." : "הפעולה לא בוצעה")}</div>) : null;
 
   // ---------- Buyer detail ----------
   const buyerDetail = (b: Buyer) => {
@@ -216,12 +225,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <div key={t.id} className="adm-tx">
             <div className="adm-tx-head">
               <strong dir="ltr">#{t.id}</strong> <Pill s={st(t)} label={TX_STATUS_HE[st(t)]} /> <span>{t.sum !== null ? ils(t.sum) : t.sumRaw}</span>
-              <span className="adm-muted">{t.source === "manual_entry" ? `נקלטה ידנית · ${t.enteredBy}` : `Grow · ${fmt(t.receivedAt)}${t.ipPublished ? "" : " · לא מכתובת של Grow"}`}</span>
+              <span className="adm-muted">{t.source === "manual_entry" ? `נקלטה ידנית · ${t.enteredBy}` : t.simulated ? `סימולציה · ${fmt(t.receivedAt)}` : `Grow · ${fmt(t.receivedAt)}${t.ipPublished ? "" : " · לא מכתובת של Grow"}`}</span>
+              {t.simulated && <Pill s="sim" label="בדיקה מדומה" />}
             </div>
             {!t.approvedFor && !t.rejected && (
               <div className="adm-actions">
                 {can(admin.role, "approve") && !b.paid && !t.wrongAmount && (
-                  <ActionForm action="approve" back={back()} rid={rid} tx={t.id} label={`אישור תשלום ${t.sum !== null ? ils(t.sum) : ""}`} kind="primary" confirm />
+                  <ActionForm action="approve" back={back()} rid={rid} tx={t.id} label={`אישור תשלום ${t.sum !== null ? ils(t.sum) : ""}`} kind="primary" confirm simulated={t.simulated} />
                 )}
                 {can(admin.role, "unlink") && <ActionForm action="unlink" back={back()} tx={t.id} label="דחיית ההתאמה" />}
                 {can(admin.role, "flag_duplicate") && !t.duplicateFlag && <ActionForm action="flag_duplicate" back={back()} tx={t.id} label="חשד לחיוב כפול" />}
@@ -258,7 +268,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </ActionForm>
           )}
           {b.refund && !b.refund.confirmed && can(admin.role, "refund_confirm") && (
-            <ActionForm action="refund_confirm" back={back()} rid={rid} label="ההחזר בוצע ב-Grow" kind="danger" confirm>
+            <ActionForm action="refund_confirm" back={back()} rid={rid} label="ההחזר בוצע ב-Grow" kind="danger" confirm simulated={!!b.paid && !!state.txns.get(b.paid.tx)?.simulated}>
               <input name="growRef" placeholder="מספר ההחזר ב-Grow" required pattern="[A-Za-z0-9_\-]{3,64}" dir="ltr" />
             </ActionForm>
           )}
@@ -294,7 +304,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <dt>משלם</dt><dd>{t.fullName || "—"}</dd>
         <dt>טלפון</dt><dd dir="ltr">{t.phone || "—"}</dd>
         <dt>אימייל</dt><dd dir="ltr">{t.email || "—"}</dd>
-        <dt>מקור</dt><dd>{t.source === "manual_entry" ? `קליטה ידנית · ${t.enteredBy}` : `הודעת Grow · ${t.ipPublished ? "מכתובת של Grow" : "לא מכתובת של Grow"}`}</dd>
+        <dt>מקור</dt><dd>{t.source === "manual_entry" ? `קליטה ידנית · ${t.enteredBy}` : t.simulated ? "סימולציה בממשק הניהול (לא עסקה אמיתית)" : `הודעת Grow · ${t.ipPublished ? "מכתובת של Grow" : "לא מכתובת של Grow"}`}</dd>
         <dt>התקבלה</dt><dd>{fmt(t.receivedAt)}{t.paymentDate ? ` · תאריך תשלום ${t.paymentDate}` : ""}</dd>
         <dt>משויכת ל</dt><dd>{t.linkedReg ? <a href={href({ view: "buyers", r: t.linkedReg })}>{state.buyers.get(t.linkedReg)?.row.full_name ?? t.linkedReg}</a> : "—"}{t.link ? ` · ${t.link.by === "system" ? "אוטומטית" : t.link.by}` : ""}</dd>
         {t.suggestedReg && !t.linkedReg && <><dt>הצעה</dt><dd><a href={href({ view: "buyers", r: t.suggestedReg })}>{state.buyers.get(t.suggestedReg)?.row.full_name}</a> (לא שויכה אוטומטית)</dd></>}
@@ -335,7 +345,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {list.map((t) => (
           <tr key={t.id}>
             <td data-l="עסקה"><a href={href({ view, t: t.id })} dir="ltr">#{t.id}</a></td>
-            <td data-l="סטטוס"><Pill s={st(t)} label={TX_STATUS_HE[st(t)]} /></td>
+            <td data-l="סטטוס"><Pill s={st(t)} label={TX_STATUS_HE[st(t)]} />{t.simulated && <> <Pill s="sim" label="בדיקה" /></>}</td>
             <td data-l="סכום">{t.sum !== null ? ils(t.sum) : t.sumRaw}</td>
             <td data-l="משלם">{t.fullName || "—"}</td>
             <td data-l="טלפון"><bdi dir="ltr">{t.phone || "—"}</bdi></td>
@@ -348,6 +358,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     </table>
   );
 
+  const notifyOn = !!cfg.notifications?.registrationEmail?.enabled || !!cfg.notifications?.paymentApprovedEmail?.enabled;
+  const outbox = notifyOn ? await outboxSummary(cfg, sheet).catch(() => []) : [];
+  const notifyFailed = outbox.filter((o) => !o.sent).length;
+  const simAllowed = env().APP_ENV !== "production" && admin.role === "owner" && growNotifyEnabled(cfg);
   const selB = selR ? state.buyers.get(selR) : undefined;
   const selTx = selT ? state.txns.get(selT) : undefined;
   const tabs: [string, string, number | null][] = [
@@ -356,6 +370,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     ["txns", "עסקאות", null],
     ["log", "יומן פעולות", null],
     ...(can(admin.role, "txn_manual") ? ([["manual", "קליטת עסקה ידנית", null]] as [string, string, null][]) : []),
+    ...(notifyOn ? ([["notify", "התראות מייל", notifyFailed || null]] as [string, string, number | null][]) : []),
+    ...(simAllowed ? ([["sim", "בדיקות (סימולציה)", null]] as [string, string, null][]) : []),
   ];
 
   return (
@@ -458,7 +474,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <tr key={e.eventId}>
                     <td data-l="מתי">{fmt(e.at)}</td>
                     <td data-l="מי">{e.actor}</td>
-                    <td data-l="פעולה">{OK_HE[e.action] ?? e.action}</td>
+                    <td data-l="פעולה">{OK_HE[e.action] ?? e.action}{e.data.simulated === "yes" ? " (בדיקה מדומה)" : ""}</td>
                     <td data-l="הרשמה">{e.registrationId ? state.buyers.get(e.registrationId)?.row.full_name ?? e.registrationId.slice(0, 8) : "—"}</td>
                     <td data-l="עסקה"><bdi dir="ltr">{e.transactionId ? `#${e.transactionId}` : "—"}</bdi></td>
                     <td data-l="תוצאה">{r?.applied ? "בוצע" : `לא בוצע · ${REASON_HE[r?.reason ?? ""] ?? r?.reason}`}</td>
@@ -485,6 +501,56 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <label>תאריך התשלום<input name="paymentDate" maxLength={20} placeholder="dd/mm/yy" dir="ltr" /></label>
             </div>
           </ActionForm>
+        </section>
+      )}
+
+      {view === "notify" && notifyOn && (
+        <section className="adm-card">
+          <h2>התראות מייל לעסק</h2>
+          <p className="adm-muted">
+            {emailConfigured() ? "שירות המייל מוגדר." : "שירות המייל עדיין לא מוגדר (RESEND_API_KEY / NOTIFY_FROM). ההתראות נרשמות כממתינות ויישלחו אחרי ההגדרה."}{" "}
+            נמענים: <bdi dir="ltr">{cfg.notifications?.registrationEmail?.to.join(", ") ?? "—"}</bdi>. התראה על אישור תשלום: {cfg.notifications?.paymentApprovedEmail?.enabled ? "פעילה" : "כבויה"}.
+          </p>
+          <table className="adm-table">
+            <thead><tr><th>מתי</th><th>הרשמה</th><th>סוג</th><th>מצב</th><th>ניסיונות</th><th>שגיאה אחרונה</th></tr></thead>
+            <tbody>
+              {[...outbox].reverse().slice(0, 200).map((o) => (
+                <tr key={`${o.kind}:${o.rid}`}>
+                  <td data-l="מתי">{fmt(o.at)}</td>
+                  <td data-l="הרשמה">{state.buyers.get(o.rid)?.row.full_name ?? o.rid.slice(0, 8)}</td>
+                  <td data-l="סוג">{o.kind === "registration" ? "הרשמה חדשה" : "תשלום אושר"}</td>
+                  <td data-l="מצב">{o.sent ? <Pill s="paid" label="נשלח" /> : o.lastError === "not_configured" ? <Pill s="pending_manual_verification" label="ממתין להגדרה" /> : <Pill s="payment_rejected" label="נכשל" />}</td>
+                  <td data-l="ניסיונות">{o.attempts}</td>
+                  <td data-l="שגיאה אחרונה"><bdi dir="ltr">{o.sent ? "—" : o.lastError || "—"}</bdi></td>
+                </tr>
+              ))}
+              {outbox.length === 0 && <tr><td colSpan={6} className="adm-muted">עדיין אין התראות.</td></tr>}
+            </tbody>
+          </table>
+          {admin.role !== "viewer" && notifyFailed > 0 && (
+            <form method="post" action="/api/admin/notify-retry" className="adm-actions">
+              <button className="btn btn-secondary" type="submit">שליחה חוזרת של התראות שלא נשלחו</button>
+            </form>
+          )}
+        </section>
+      )}
+
+      {view === "sim" && simAllowed && (
+        <section className="adm-card">
+          <h2>בדיקות · הודעת תשלום מדומה</h2>
+          <p className="adm-muted">זמין רק מחוץ ל-Production ולבעלים בלבד. יוצר הודעה בפורמט של Grow, מסומנת &quot;סימולציה&quot; ועם מספר עסקה שמתחיל ב-SIM-. לא מתבצע חיוב ולא נוצרת עסקה ב-Grow.</p>
+          <form method="post" action="/api/admin/simulate" className="adm-act">
+            <input type="hidden" name="back" value={href({ view: "attention" })} />
+            <div className="adm-grid">
+              <label>טלפון המשלם<input name="phone" required maxLength={20} dir="ltr" /></label>
+              <label>שם המשלם<input name="fullName" maxLength={80} /></label>
+              <label>אימייל (לא חובה)<input name="email" maxLength={120} dir="ltr" /></label>
+              <label>סכום (₪)<input name="sum" defaultValue={String(price)} maxLength={12} dir="ltr" /></label>
+              <label>מספר עסקה (לא חובה, לבדיקת כפילות)<input name="tx" maxLength={40} dir="ltr" placeholder="SIM-…" /></label>
+              <label>סטטוס<select name="statusCode" defaultValue="2"><option value="2">שולם</option><option value="3">לא שולם</option></select></label>
+            </div>
+            <button className="btn btn-primary" type="submit">שליחת הודעה מדומה</button>
+          </form>
         </section>
       )}
     </div>

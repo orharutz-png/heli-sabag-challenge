@@ -367,6 +367,25 @@ export const clientConfigSchema = z
         })
         .optional(),
     }),
+    /**
+     * v1.6 — email notifications to the BUSINESS (never to participants), sent server-side after the sheet write
+     * succeeded. Requires RESEND_API_KEY + NOTIFY_FROM (a sender on a domain verified in Resend). null = off.
+     */
+    notifications: z
+      .object({
+        /** One email per NEW registration (pre-registration, or a purchase registration before payment is verified). */
+        registrationEmail: z
+          .object({ enabled: z.boolean().default(false), to: z.array(z.email()).min(1).max(5), subject: z.string().max(150).nullable().default(null) })
+          .nullable()
+          .default(null),
+        /** Prepared for later: one email after an owner approved a payment in the purchase desk. Keep disabled until wanted. */
+        paymentApprovedEmail: z
+          .object({ enabled: z.boolean().default(false), to: z.array(z.email()).min(1).max(5), subject: z.string().max(150).nullable().default(null) })
+          .nullable()
+          .default(null),
+      })
+      .nullable()
+      .default(null),
     analytics: z.object({
       ga4MeasurementId: z.string().regex(/^G-[A-Z0-9]+$/).nullable().default(null),
       metaPixelId: z.string().regex(/^\d{5,20}$/).nullable().default(null),

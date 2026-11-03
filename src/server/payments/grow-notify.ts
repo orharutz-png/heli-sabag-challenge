@@ -268,14 +268,21 @@ export type GrowResult = { status: number; body: Record<string, unknown> };
 export async function handleGrowNotification(
   cfg: ResolvedConfig,
   sheet: RegistrationSheet,
-  input: { raw: string; contentType: string; sourceIp: string; apiCheck?: (n: GrowNotification) => Promise<string> },
+  input: {
+    raw: string;
+    contentType: string;
+    sourceIp: string;
+    apiCheck?: (n: GrowNotification) => Promise<string>;
+    /** v1.6: a test notification created by an owner in the admin desk OUTSIDE Production. Labeled everywhere. */
+    simulatedBy?: string;
+  },
   now: Date,
 ): Promise<GrowResult> {
   const paid = cfg.registration.paid!;
   const tab = cfg.challenge.sheetTabName;
   const logTab = `${tab} · Grow`;
   const n = parseGrowNotification(input.raw, input.contentType);
-  const ipPublished = GROW_PUBLISHED_IPS.has(input.sourceIp) ? "yes" : "no";
+  const ipPublished = input.simulatedBy ? "simulation" : GROW_PUBLISHED_IPS.has(input.sourceIp) ? "yes" : "no";
 
   const base = (verdict: GrowVerdict, extra: Partial<Record<(typeof GROW_LOG_HEADERS)[number], string>> = {}) => {
     const rec: Record<string, string> = {
@@ -296,7 +303,7 @@ export async function handleGrowNotification(
       phone: n?.phone ?? "",
       email: n?.email ?? "",
       description: n?.description ?? "",
-      source_ip: input.sourceIp,
+      source_ip: input.simulatedBy ? "simulation" : input.sourceIp,
       source_ip_published: ipPublished,
       api_check: "",
       note: "",
@@ -338,7 +345,7 @@ export async function handleGrowNotification(
       const m = matchRegistration(await sheet.listAll(tab), n, cfg.challenge.cohortId);
       verdict = m.kind;
       extra = { match_basis: m.basis, note: m.candidates > 1 ? `candidates: ${m.candidates}` : "" };
-      if (m.kind === "linked" && ipPublished !== "yes") {
+      if (m.kind === "linked" && ipPublished === "no") {
         // Unsigned AND not from a Grow address: name the candidate in the log, leave the registration untouched.
         verdict = "linked_unverified_source";
         extra.registration_id = m.row.registration_id;
@@ -357,6 +364,7 @@ export async function handleGrowNotification(
       // Informational lookup at Grow (when API credentials exist). Never changes the verdict or any registration.
       extra.api_check = await input.apiCheck(n).catch(() => "error: lookup failed");
     }
+    if (input.simulatedBy) extra.note = [`SIMULATION by ${input.simulatedBy} — not a real Grow payment`, extra.note].filter(Boolean).join("; ");
     if (!expectedLink) extra.note = [extra.note, "paymentLinkProcessId not pinned in config"].filter(Boolean).join("; ");
 
     await sheet.appendLog(logTab, base(verdict, extra));

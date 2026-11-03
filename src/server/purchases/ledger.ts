@@ -101,6 +101,8 @@ export type Txn = {
   paymentMethod: string;
   /** Webhook only: request came from an IP address Grow publishes. */
   ipPublished: boolean;
+  /** v1.6: test notification created in the admin desk outside Production — never a real payment. */
+  simulated: boolean;
   webhookVerdict: string;
   enteredBy: string | null;
   /** The amount on the notification was not the price. Never approvable. */
@@ -237,6 +239,7 @@ export function fold(input: FoldInput): DeskState {
       sum,
       ...base,
       ipPublished: col(G, row, "source_ip_published") === "yes",
+      simulated: col(G, row, "source_ip_published") === "simulation",
       webhookVerdict: verdict,
       enteredBy: null,
       wrongAmount,
@@ -370,6 +373,7 @@ function apply(s: DeskState, e: LedgerEvent, price: number) {
         paymentDate: e.data.paymentDate ?? "",
         paymentMethod: e.data.paymentMethod ?? "",
         ipPublished: false,
+        simulated: false,
         webhookVerdict: "",
         enteredBy: e.actor,
         wrongAmount: Math.round(sum * 100) !== Math.round(price * 100),

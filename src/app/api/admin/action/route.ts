@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { env } from "@/server/env";
+import { deliver, paymentApprovedEmail } from "@/server/notify/notifications";
 import { getConfig } from "@/server/config";
 import { getSheet } from "@/server/sheets";
 import { isSameOrigin, logEvent } from "@/server/http";
@@ -10,7 +12,7 @@ import { ACTION_ROLES, type LedgerAction } from "@/server/purchases/ledger";
 
 export const dynamic = "force-dynamic";
 
-const DATA_FIELDS = ["confirm", "reason", "growRef", "sum", "fullName", "phone", "email", "paymentDate", "paymentMethod"] as const;
+const DATA_FIELDS = ["confirm", "simulated", "reason", "growRef", "sum", "fullName", "phone", "email", "paymentDate", "paymentMethod"] as const;
 
 /** Every admin change goes through here: server-side session + role check, same-origin POST, one ledger row. */
 export async function POST(req: Request) {
@@ -53,5 +55,21 @@ export async function POST(req: Request) {
     logEvent("desk_action_failed", { action });
     return { ok: false as const, reason: "unavailable" };
   });
+  // Prepared, OFF unless notifications.paymentApprovedEmail.enabled: one email to the business after an approval.
+  const approvedConf = cfg.notifications?.paymentApprovedEmail;
+  if (r.ok && action === "approve" && approvedConf?.enabled) {
+    const b = r.state.buyers.get(String(form?.get("rid") ?? ""));
+    const t = b?.paid ? r.state.txns.get(b.paid.tx) : undefined;
+    if (b?.paid && t) {
+      const sheet = getSheet();
+      const adminUrl = `${cfg.meta.siteUrl ?? new URL(req.url).origin}/admin`;
+      const appEnv = env().APP_ENV;
+      after(() =>
+        deliver(cfg, sheet, b.row.registration_id, "payment_approved", () => ({ to: approvedConf.to, ...paymentApprovedEmail(cfg, b.row, { id: t.id, sum: t.sumRaw }, b.paid!.by, b.paid!.at, adminUrl, appEnv) }), new Date()).catch(() =>
+          logEvent("notify_error", { kind: "payment_approved" }),
+        ),
+      );
+    }
+  }
   return go(r.ok ? `ok_${action}` : r.reason);
 }
