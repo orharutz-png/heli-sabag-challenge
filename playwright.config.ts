@@ -32,7 +32,7 @@ export default defineConfig({
   use: { trace: "retain-on-failure", locale: "he-IL", timezoneId: "Asia/Jerusalem" },
   projects: [
     { name: "free", testMatch: /free\..*spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3100" } },
-    { name: "paid", testMatch: /paid\..*spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3101" } },
+    { name: "paid", testMatch: /(^|\/)paid\..*spec\.ts$/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3101" } },
     { name: "manual", testMatch: /manual\..*spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3102" } },
     { name: "prod-guard", testMatch: /prod\.guard\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3103" } },
     { name: "blocks", testMatch: /blocks\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3104" } },
@@ -40,7 +40,10 @@ export default defineConfig({
     { name: "client-contract", testMatch: /client\.contract\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3105" } },
     { name: "progress", testMatch: /progress\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3106" } },
     { name: "noportal", testMatch: /noportal\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3107" } },
-    { name: "prelaunch", testMatch: /prelaunch\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3108" } },
+    { name: "prelaunch", testMatch: /(^|\/)prelaunch\.spec\.ts$/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3108" } },
+    // v1.5.1: Meta Pixel behaviour (fbevents.js is stubbed — no request leaves the test machine).
+    { name: "pixel", testMatch: /pixel\.paid\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3109" } },
+    { name: "pixel-prelaunch", testMatch: /pixel\.prelaunch\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3110" } },
   ],
   webServer: [
     server("demo-free", 3100),
@@ -56,6 +59,8 @@ export default defineConfig({
     { ...server("demo-noportal", 3107), env: { ...common, CONFIG_PROFILE: "demo-noportal", PORTAL_PASSWORD: "" } },
     // v1.4: pre-registration. PORTAL_PASSWORD and the mock secret ARE set, to prove neither is reachable.
     server("demo-prelaunch", 3108),
+    server("demo-pixel", 3109),
+    server("demo-prelaunch-pixel", 3110),
     // Contract runs on real time (APP_ENV=preview disables x-test-now) against the client profile.
     { ...server("client", 3105), env: { ...common, APP_ENV: "preview", CONFIG_PROFILE: "client" } },
   ],

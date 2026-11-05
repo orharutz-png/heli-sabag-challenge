@@ -11,9 +11,11 @@ import demoBlocks from "../config/demos/demo-blocks.config";
 import demoProgress from "../config/demos/demo-progress.config";
 import demoNoPortal from "../config/demos/demo-noportal.config";
 import demoPrelaunch from "../config/demos/demo-prelaunch.config";
+import demoPixel from "../config/demos/demo-pixel.config";
+import demoPrelaunchPixel from "../config/demos/demo-prelaunch-pixel.config";
 import { resolveConfig, ConfigError, isPreRegistration } from "../src/config/resolve";
 
-const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress, "demo-noportal": demoNoPortal, "demo-prelaunch": demoPrelaunch } as const;
+const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress, "demo-noportal": demoNoPortal, "demo-prelaunch": demoPrelaunch, "demo-pixel": demoPixel, "demo-prelaunch-pixel": demoPrelaunchPixel } as const;
 const profile = (process.env.CONFIG_PROFILE ?? "client") as keyof typeof profiles;
 const e = process.env;
 const blockers: string[] = [];

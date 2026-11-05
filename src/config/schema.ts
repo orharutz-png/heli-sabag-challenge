@@ -356,6 +356,12 @@ export const clientConfigSchema = z
       /** When true, tracking tags load only after the visitor accepts. */
       consentRequired: z.boolean().default(true),
       consentText: z.string().default("אנחנו משתמשים בכלי מדידה כדי לשפר את האתר. אפשר לאשר או לדחות."),
+      /**
+       * v1.5.1: send InitiateCheckout (Meta) / begin_checkout (GA4) when the server has saved a PAID registration and
+       * the visitor is about to be redirected to the payment page. Never in pre-registration or free mode (no
+       * checkout happens there). Off by default so existing sites are unchanged.
+       */
+      initiateCheckout: z.boolean().default(false),
     }),
     legal: z.object({
       privacy: legalDoc,

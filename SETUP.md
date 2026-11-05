@@ -70,6 +70,15 @@
 
 ## 6. אנליטיקה (אופציונלי)
 `analytics.ga4MeasurementId` ו-`analytics.metaPixelId` ב-config. כשאין מזהים, שום תגית לא נטענת. כש-`consentRequired: true`, התגיות נטענות רק אחרי אישור הגולש.
+
+**אירועים (v1.5.1):**
+- PageView: בכל טעינת עמוד אחרי הסכמה.
+- Lead (או CompleteRegistration בחינמי): רק בדף התודה, שאליו מגיעים רק אחרי שהשרת שמר את ההרשמה. `eventID` = מזהה ההרשמה.
+- InitiateCheckout: רק עם `analytics.initiateCheckout: true`, בהרשמה בתשלום, רגע לפני המעבר לדף התשלום.
+- Purchase: רק אחרי אימות תשלום בשרת (ספק עם webhook חתום). **לא נשלח** בספק ידני.
+- כל אירוע נשלח פעם אחת לכל דפדפן.
+
+ב-Events Manager כדאי לכבות "Automatic advanced matching" אם האתר לא אמור לשלוח פרטי משתמש מגובבים. ה-autoConfig כבוי מהקוד, אבל ההגדרה הזאת נשלטת מהחשבון.
 - אירועי הרשמה נשלחים מדף התודה, אחרי שמירה מוצלחת.
 - אירוע Purchase נשלח רק כשהשרת אימת תשלום.
 

@@ -1,8 +1,21 @@
 import { getConfig } from "@/server/config";
 import { LegalPage } from "@/components/LegalPage";
+import { ConsentSettings } from "@/components/Analytics";
 
 export const dynamic = "force-dynamic";
 
 export default function PrivacyPage() {
-  return <LegalPage title="מדיניות פרטיות" doc={getConfig().legal.privacy} />;
+  const cfg = getConfig();
+  const tags = Boolean(cfg.analytics.ga4MeasurementId || cfg.analytics.metaPixelId);
+  return (
+    <>
+      <LegalPage title="מדיניות פרטיות" doc={cfg.legal.privacy} />
+      {/* v1.5.1: consent can be withdrawn here at any time (only on sites with a measurement tag). */}
+      {tags && cfg.analytics.consentRequired && (
+        <section className="wrap narrow legal-consent" aria-label="הגדרות כלי מדידה">
+          <ConsentSettings />
+        </section>
+      )}
+    </>
+  );
 }
