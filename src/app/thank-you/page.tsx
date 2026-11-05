@@ -73,11 +73,12 @@ export default async function ThankYouPage() {
     if (purchaseDeskEnabled(cfg)) {
       const approved = await registrationHasAccess(cfg, getSheet(), receipt.rid).catch(() => false);
       if (approved) {
-        const paid = cfg.registration.paid!;
         return (
           <Status icon="✓" title={T.title} text={T.text}>
             <Access cfg={cfg} />
-            <TrackEvent name="purchase" id={receipt.rid} value={paid.price} currency={paid.currency} />
+            {/* v1.6: NO browser Purchase for a manual approval. The buyer may never return to this page (the
+                personal access link has no tags), and a Preview approval can be a simulation. Purchase for the
+                manual flow needs a server-side event (Conversions API) fired by the approval itself — not built yet. */}
           </Status>
         );
       }

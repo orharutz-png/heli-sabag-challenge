@@ -3,11 +3,16 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 
-/** v1.6: no tracking tags on the admin desk or on personal access pages (their URLs carry a personal token). */
-const PRIVATE_PATH = /^\/(admin|access)(\/|$)/;
-
 type Props = { ga4Id: string | null; pixelId: string | null; consentRequired: boolean; consentText: string };
-type QueuedEvent = { name: "registration" | "lead" | "purchase"; params: Record<string, string | number> };
+type QueuedEvent = { name: "registration" | "lead" | "purchase" | "initiate_checkout"; params: Record<string, string | number> };
+
+/**
+ * v1.5.1: pages where no tag ever loads — the admin desk, personal access pages (token in the URL) and the
+ * test checkout (registration id in the URL).
+ */
+const NO_TAGS_PATH = /^\/(admin|access|mock-checkout)(\/|$)/;
+/** v1.5.1: the only query parameters tags may see. Anything else (e.g. what a payment page appends on return) is removed first. */
+const ALLOWED_QUERY = /^(utm_(source|medium|campaign|content|term|id)|fbclid|gclid|gbraid|wbraid|ttclid|msclkid)$/;
 type W = Window & {
   __cfq?: QueuedEvent[];
   __cfReady?: boolean;
@@ -40,23 +45,67 @@ function loadScript(src: string) {
   document.head.appendChild(s);
 }
 
+/** v1.5.1: an event id is sent at most once per browser (localStorage, sessionStorage as fallback). */
+const sentKey = (e: QueuedEvent) => `cf_ev:v1:${e.name}:${e.params.id}`;
+function alreadySent(e: QueuedEvent) {
+  for (const s of [() => localStorage, () => sessionStorage]) {
+    try {
+      if (s().getItem(sentKey(e))) return true;
+    } catch {
+      /* storage unavailable */
+    }
+  }
+  return false;
+}
+function markSent(e: QueuedEvent) {
+  for (const s of [() => localStorage, () => sessionStorage]) {
+    try {
+      s().setItem(sentKey(e), "1");
+    } catch {
+      /* storage unavailable */
+    }
+  }
+}
+
+/** v1.5.1: strip every query parameter except UTM / click ids before any tag reads the page URL. */
+function sanitizeUrl() {
+  try {
+    const u = new URL(window.location.href);
+    let changed = false;
+    for (const k of [...u.searchParams.keys()]) {
+      if (!ALLOWED_QUERY.test(k)) {
+        u.searchParams.delete(k);
+        changed = true;
+      }
+    }
+    if (changed) window.history.replaceState(window.history.state, "", u.pathname + (u.searchParams.toString() ? `?${u.searchParams}` : "") + u.hash);
+  } catch {
+    /* ignore */
+  }
+}
+
 function send(w: W, e: QueuedEvent) {
+  if (alreadySent(e)) return;
+  markSent(e);
   const p = e.params;
   if (w.gtag) {
     if (e.name === "registration") w.gtag("event", "sign_up");
     if (e.name === "lead") w.gtag("event", "generate_lead");
     if (e.name === "purchase") w.gtag("event", "purchase", { transaction_id: p.id, value: p.value, currency: p.currency });
+    if (e.name === "initiate_checkout") w.gtag("event", "begin_checkout", { value: p.value, currency: p.currency });
   }
   if (w.fbq) {
     if (e.name === "registration") w.fbq("track", "CompleteRegistration", {}, { eventID: p.id });
     if (e.name === "lead") w.fbq("track", "Lead", {}, { eventID: p.id });
     if (e.name === "purchase") w.fbq("track", "Purchase", { value: p.value, currency: p.currency }, { eventID: p.id });
+    if (e.name === "initiate_checkout") w.fbq("track", "InitiateCheckout", { value: p.value, currency: p.currency }, { eventID: p.id });
   }
 }
 
 function startTags(ga4Id: string | null, pixelId: string | null) {
   const w = window as W;
   if (w.__cfReady) return;
+  sanitizeUrl();
   if (ga4Id) {
     w.dataLayer = w.dataLayer || [];
     w.gtag = function gtag() {
@@ -78,6 +127,8 @@ function startTags(ga4Id: string | null, pixelId: string | null) {
     fbq!.version = "2.0";
     w.fbq = fbq;
     loadScript("https://connect.facebook.net/en_US/fbevents.js");
+    // v1.5.1: no automatic event detection (button texts, page metadata). Events are only the ones this site sends.
+    w.fbq!("set", "autoConfig", false, pixelId);
     w.fbq!("init", pixelId);
     w.fbq!("track", "PageView");
   }
@@ -103,7 +154,7 @@ function choose(v: "granted" | "denied") {
 /** Optional GA4 / Meta Pixel. Nothing loads if no IDs are configured, or before consent when required. */
 export function Analytics({ ga4Id, pixelId, consentRequired, consentText }: Props) {
   const path = usePathname() ?? "";
-  const enabled = Boolean(ga4Id || pixelId) && !PRIVATE_PATH.test(path);
+  const enabled = Boolean(ga4Id || pixelId) && !NO_TAGS_PATH.test(path);
   // "ssr" on the server; the stored choice (or null) in the browser.
   const choice = useSyncExternalStore(subscribe, () => read() ?? "none", () => "ssr");
 
@@ -114,7 +165,9 @@ export function Analytics({ ga4Id, pixelId, consentRequired, consentText }: Prop
   if (!enabled || !consentRequired || choice !== "none") return null;
   return (
     <div className="consent" role="dialog" aria-label="הסכמה לכלי מדידה">
-      <p>{consentText}</p>
+      <p>
+        {consentText} <a href="/privacy">מדיניות הפרטיות</a>
+      </p>
       <div className="btn-row">
         <button className="btn btn-primary" onClick={() => choose("granted")}>אישור</button>
         <button className="btn btn-secondary" onClick={() => choose("denied")}>דחייה</button>
@@ -123,20 +176,54 @@ export function Analytics({ ga4Id, pixelId, consentRequired, consentText }: Prop
   );
 }
 
+/**
+ * v1.5.1: on the privacy page — lets a visitor withdraw (or give) consent at any time. Withdrawing stores "denied"
+ * and reloads, so no tag runs from the next page view on. Rendered only when a tag is configured.
+ */
+export function ConsentSettings() {
+  const choice = useSyncExternalStore(subscribe, read, () => "ssr");
+  if (choice === "ssr") return null;
+  const granted = choice === "granted";
+  return (
+    <div className="consent-settings" data-testid="consent-settings">
+      <p>
+        {granted ? "אישרת שימוש בכלי מדידה באתר." : choice === "denied" ? "דחית שימוש בכלי מדידה באתר." : "עדיין לא בחרת אם לאשר כלי מדידה באתר."}
+      </p>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => {
+          choose(granted ? "denied" : "granted");
+          window.location.reload();
+        }}
+      >
+        {granted ? "ביטול ההסכמה לכלי מדידה" : "אישור כלי מדידה"}
+      </button>
+    </div>
+  );
+}
+
 /** Fire a conversion once per id (the server decides whether this component renders at all). */
 export function TrackEvent({ name, id, value, currency }: { name: QueuedEvent["name"]; id: string; value?: number; currency?: string }) {
   useEffect(() => {
-    const key = `cf_ev_${name}_${id}`;
-    try {
-      if (sessionStorage.getItem(key)) return;
-      sessionStorage.setItem(key, "1");
-    } catch {
-      /* ignore */
-    }
     const w = window as W;
     const e: QueuedEvent = { name, params: { id, ...(value !== undefined ? { value } : {}), ...(currency ? { currency } : {}) } };
+    // v1.5.1: deduplicated when SENT (not when queued): a refresh, the back button, a second tab or a later visit
+    // never resends; an event queued while consent is pending is sent once, after consent, or never.
+    if (alreadySent(e) || (w.__cfq ?? []).some((q) => sentKey(q) === sentKey(e))) return;
     (w.__cfq ??= []).push(e);
     w.__cfFlush?.();
   }, [name, id, value, currency]);
   return null;
+}
+
+/**
+ * v1.5.1: send an event right before leaving the site (e.g. to a payment page). Only if tags are already running
+ * (consent given); otherwise nothing is sent. Waits up to 400 ms so the request can leave the browser.
+ */
+export async function trackBeforeNavigation(e: QueuedEvent) {
+  const w = window as W;
+  if (!w.__cfReady || alreadySent(e)) return;
+  send(w, e);
+  await new Promise((r) => setTimeout(r, 400));
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { trackBeforeNavigation } from "./Analytics";
 
 type Consent = { id: string; label: string; required: boolean; link?: { label: string; href: string } };
 type FieldCopy = { label?: string; placeholder?: string };
@@ -11,6 +12,8 @@ type Props = {
   note?: string;
   fields?: { fullName?: FieldCopy; phone?: FieldCopy; email?: FieldCopy };
   messages?: Messages;
+  /** v1.5.1: set only for a paid, non-pre-registration site with analytics.initiateCheckout. */
+  checkoutEvent?: { value: number; currency: string };
 };
 
 const SOURCE_KEY = "cf_src";
@@ -51,7 +54,7 @@ function readSource(): Record<string, string> | undefined {
 
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 
-export function RegistrationForm({ submitLabel, consents, note, fields = {}, messages = {} }: Props) {
+export function RegistrationForm({ submitLabel, consents, note, fields = {}, messages = {}, checkoutEvent }: Props) {
   const [requestKey] = useState(newKey);
   useEffect(() => {
     readSource();
@@ -86,6 +89,11 @@ export function RegistrationForm({ submitLabel, consents, note, fields = {}, mes
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; redirectUrl?: string; message?: string; fieldErrors?: Record<string, string> };
       if (res.ok && data.ok && data.redirectUrl) {
         // Success is shown only AFTER the server confirmed the registration was saved.
+        // v1.5.1: InitiateCheckout only when the server sends the visitor on to a payment page (not to /thank-you).
+        // eventID = this form's request key: a double click / retry reuses it, so Meta counts one checkout.
+        if (checkoutEvent && !data.redirectUrl.startsWith("/thank-you")) {
+          await trackBeforeNavigation({ name: "initiate_checkout", params: { id: `ic_${requestKey}`, value: checkoutEvent.value, currency: checkoutEvent.currency } });
+        }
         if (messages.success) {
           setSuccess(true);
           setTimeout(() => window.location.assign(data.redirectUrl!), 700);

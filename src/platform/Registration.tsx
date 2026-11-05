@@ -52,6 +52,11 @@ export async function Registration({
         note={L.form.note}
         fields={L.form.fields}
         messages={L.form.messages}
+        checkoutEvent={
+          paid && cfg.analytics.initiateCheckout && !cfg.registration.preRegistration?.enabled && (cfg.analytics.metaPixelId || cfg.analytics.ga4MeasurementId)
+            ? { value: paid.price, currency: paid.currency }
+            : undefined
+        }
       />
     </div>
   );
