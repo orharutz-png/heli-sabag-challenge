@@ -117,9 +117,24 @@ export default async function ThankYouPage() {
   }
 
   if (receipt.m === "pre") {
-    // v1.4: a pre-registration never unlocks anything — no WhatsApp, portal or password, even after
-    // the registration opens. Same response for a new and a repeat pre-registration.
+    // v1.4: a pre-registration never unlocks the portal or the password, even after the registration opens.
+    // v1.6: the WhatsApp group button is shown only when the client opted in (preRegistration.showWhatsapp).
+    // Same response for a new and a repeat pre-registration.
     const pre = cfg.registration.preRegistration;
+    const preWhatsapp = pre?.showWhatsapp && cfg.whatsapp.groupUrl ? cfg.whatsapp.groupUrl : null;
+    if (preWhatsapp) {
+      // Separate branch on purpose: sites without showWhatsapp keep a byte-identical page (no extra child slot).
+      return (
+        <Status icon="✓" title={pre!.thankYouTitle} text={pre!.thankYouText}>
+          <div className="ty-whatsapp" data-testid="pre-whatsapp">
+            {T.whatsappText && <p>{T.whatsappText}</p>}
+            <a className="btn btn-whatsapp btn-block" href={preWhatsapp} target="_blank" rel="noopener noreferrer">{T.whatsappLabel}</a>
+          </div>
+          <Link className="btn btn-secondary" href="/">חזרה לדף הבית</Link>
+          <TrackEvent name="lead" id={receipt.rid} />
+        </Status>
+      );
+    }
     return (
       <Status icon="✓" title={pre?.thankYouTitle ?? "הפרטים נשמרו"} text={pre?.thankYouText ?? "נעדכן אותך כשההרשמה תיפתח."}>
         <Link className="btn btn-secondary" href="/">חזרה לדף הבית</Link>

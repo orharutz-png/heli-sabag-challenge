@@ -13,6 +13,15 @@
 - `CLAUDE.md`, `MASTER_PROMPT.md`, `DEPLOY.md`, `README.md`: גרסת התבנית נקבעת דינמית (המסמכים הצביעו על v1.1.1); סדר יצירה בטוח בפרויקט Vercel.
 - נבדק: `v1.2.1` נקי — `verify` (139) ו-`test:e2e` (46 עברו, 1 דילוג); הרצה יבשה של `bootstrap-client.sh` + `check:scope` (תופס שינוי בקוד משותף).
 
+## v1.6.0 (מועמדת, לא מתויגת) — 2026-11-06 — כפתור WhatsApp אופציונלי בהרשמה מוקדמת
+ממתינה לאישור אור למיזוג ולתיוג. תואם לאחור: `registration.preRegistration.showWhatsapp` אופציונלי, ברירת מחדל `false`.
+
+- **מה חדש:** כש-`showWhatsapp: true` ויש `whatsapp.groupUrl`, דף התודה של הרשמה מוקדמת מציג את כפתור הקבוצה (`thankYou.whatsappLabel`, ו-`thankYou.whatsappText` מעליו אם הוגדר), בלשונית חדשה. הפורטל, הסיסמה והתשלומים נשארים סגורים בדיוק כמו ב-v1.4. ההזמנה לא מופיעה בשום דף ציבורי, וגם לא בדף תודה בלי קבלה חתומה.
+- **`check:readiness`:** עם `showWhatsapp`, קישור קבוצה חסר הוא חסם (בלעדיו — הערה, כמו קודם).
+- **חוזה דף הנחיתה (`client.contract.spec.ts`):** תיקון פער מ-v1.4 — אתגר **חינמי** בהרשמה מוקדמת נבדק עכשיו כמו הרשמה מוקדמת (דף תודה בלי פרטי גישה), ולא כהרשמה חינמית רגילה. אתר כזה נכשל עד עכשיו בחוזה בלי באג אמיתי.
+- **בדיקות:** פרופיל דמו `demo-prelaunch-wa` (חינמי + הרשמה מוקדמת + קבוצה); `tests/e2e/prelaunch.whatsapp.spec.ts` (4); `tests/unit/prereg-whatsapp-v16.test.ts` (3). verify 194, E2E 71 (+1 דילוג קיים).
+- **רגרסיה מול `main` (v1.5.1):** פלט זהה בייט-לבייט (אחרי נרמול מזהי build ונכסים) ב-10 פרופילים — demo-free, demo-paid, demo-manual, demo-noportal, demo-prelaunch, demo-prelaunch-pixel, demo-blocks, demo-progress, demo-pixel, client — 13 פלטים לכל פרופיל: דפים, קודי סטטוס, `/api/register`, סטטוס הרשמה ודף התודה אחרי הרשמה. הענף החדש בדף התודה נפרד בכוונה כדי שאתרים בלי הדגל לא יקבלו אפילו `null` נוסף במטען הדף.
+
 ## v1.5.1 — 2026-11-06 — מדידה עם Meta Pixel: הקשחה ו-InitiateCheckout
 אושר ע״י אור (06.11.2026). רגרסיה מול v1.5.0: פלט זהה בייט-לבייט ב-8 פרופילים (דפים, קודי סטטוס, `/api/register`, דף תודה אחרי הרשמה). verify 191, E2E 67. תואם לאחור. אתר בלי מזהה Pixel או GA4 לא משתנה, ו-InitiateCheckout כבוי כברירת מחדל (`analytics.initiateCheckout: false`).
 
