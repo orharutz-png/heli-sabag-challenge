@@ -52,11 +52,10 @@ export async function Registration({
         note={L.form.note}
         fields={L.form.fields}
         messages={L.form.messages}
-        checkoutEvent={
-          paid && cfg.analytics.initiateCheckout && !cfg.registration.preRegistration?.enabled && (cfg.analytics.metaPixelId || cfg.analytics.ga4MeasurementId)
-            ? { value: paid.price, currency: paid.currency }
-            : undefined
-        }
+        // Passed only when used, so sites without it render exactly as in v1.5.0.
+        {...(paid && cfg.analytics.initiateCheckout && !cfg.registration.preRegistration?.enabled && (cfg.analytics.metaPixelId || cfg.analytics.ga4MeasurementId)
+          ? { checkoutEvent: { value: paid.price, currency: paid.currency } }
+          : {})}
       />
     </div>
   );

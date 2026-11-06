@@ -13,8 +13,8 @@
 - `CLAUDE.md`, `MASTER_PROMPT.md`, `DEPLOY.md`, `README.md`: גרסת התבנית נקבעת דינמית (המסמכים הצביעו על v1.1.1); סדר יצירה בטוח בפרויקט Vercel.
 - נבדק: `v1.2.1` נקי — `verify` (139) ו-`test:e2e` (46 עברו, 1 דילוג); הרצה יבשה של `bootstrap-client.sh` + `check:scope` (תופס שינוי בקוד משותף).
 
-## v1.5.1 — טיוטה (ענף `feat/v1.5.1-meta-pixel`, לא מתויג) — מדידה עם Meta Pixel: הקשחה ו-InitiateCheckout
-תואם לאחור. אתר בלי מזהה Pixel או GA4 לא משתנה, ו-InitiateCheckout כבוי כברירת מחדל (`analytics.initiateCheckout: false`).
+## v1.5.1 — 2026-11-06 — מדידה עם Meta Pixel: הקשחה ו-InitiateCheckout
+אושר ע״י אור (06.11.2026). רגרסיה מול v1.5.0: פלט זהה בייט-לבייט ב-8 פרופילים (דפים, קודי סטטוס, `/api/register`, דף תודה אחרי הרשמה). verify 191, E2E 67. תואם לאחור. אתר בלי מזהה Pixel או GA4 לא משתנה, ו-InitiateCheckout כבוי כברירת מחדל (`analytics.initiateCheckout: false`).
 
 - **מניעת כפילויות קבועה:** כל אירוע (Lead, Purchase, InitiateCheckout, CompleteRegistration) נשלח לכל היותר פעם אחת לכל דפדפן. הסימון נשמר ב-`localStorage`, עם `sessionStorage` כגיבוי.
   - **רענון, חזרה אחורה, טאב חדש וביקור חוזר:** לא שולחים שוב.

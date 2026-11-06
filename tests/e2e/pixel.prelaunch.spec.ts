@@ -65,12 +65,24 @@ test.describe("v1.5.1 Meta Pixel — pre-registration", () => {
     calls = await fbCalls(page);
     expect(tracks(calls, "Lead")).toHaveLength(1);
 
-    // Registering again with the same email returns the same registration → still one Lead.
+    // A DIFFERENT person registering from the same browser is a new registration → a second, separate Lead.
+    const firstLeadId = (lead.args[3] as { eventID: string }).eventID;
+    await page.goto("/");
+    await preRegister(page, `pixel-second-${Date.now()}@example.com`);
+    await expect.poll(async () => tracks(await fbCalls(page), "Lead").length).toBe(2);
+    const ids = tracks(await fbCalls(page), "Lead").map((c) => (c.args[3] as { eventID: string }).eventID);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids[0]).toBe(firstLeadId);
+    await page.reload();
+    await page.waitForTimeout(800);
+    expect(tracks(await fbCalls(page), "Lead")).toHaveLength(2);
+
+    // Registering again with the FIRST email returns that same registration → no new Lead.
     await page.goto("/");
     await preRegister(page, email);
     await page.waitForTimeout(800);
     calls = await fbCalls(page);
-    expect(tracks(calls, "Lead")).toHaveLength(1);
+    expect(tracks(calls, "Lead")).toHaveLength(2);
     expectNoPersonalData(calls, [email, NAME, PHONE_DIGITS, "050-7654321"]);
   });
 
