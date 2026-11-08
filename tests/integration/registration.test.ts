@@ -73,6 +73,13 @@ describe("free registration", () => {
     expect(r).toMatchObject({ ok: false, code: "consent_required" });
   });
 
+  it("v1.6.1: reports bad fields AND missing consents in ONE response (no second attempt to discover the next error)", async () => {
+    const r = await register(freeCfg(), { fullName: "a", phone: "abc", email: "nope", consents: { terms: false } }, deps(sheet));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(Object.keys(r.fieldErrors ?? {}).sort()).toEqual(["consent_terms", "email", "fullName", "phone"]);
+    expect(sheet.snapshot()).toEqual({});
+  });
+
   it("rejects bots that fill the honeypot", async () => {
     const r = await register(freeCfg(), { ...valid, website: "spam.example" }, deps(sheet));
     expect(r).toMatchObject({ ok: false, code: "rejected" });

@@ -51,18 +51,23 @@ export async function register(
   }
 
   const parsed = registrationInputSchema.safeParse(raw);
+  // v1.6.1: report EVERY problem in one response (fields + missing consents), so a visitor never needs a second
+  // attempt just to discover the next error.
+  const rawConsents = (raw && typeof raw === "object" && (raw as { consents?: unknown }).consents) || {};
+  const given = (id: string) => (rawConsents as Record<string, unknown>)[id] === true;
+  const consentErrors: Record<string, string> = {};
+  for (const c of cfg.registration.consents) if (c.required && !given(c.id)) consentErrors[`consent_${c.id}`] = "יש לסמן כדי להמשיך";
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
     for (const i of parsed.error.issues) fieldErrors[String(i.path[0] ?? "form")] ??= i.message;
     if (fieldErrors.website) return { ok: false, status: 400, code: "rejected", message: "הבקשה נדחתה" };
-    return { ok: false, status: 400, code: "invalid_input", message: "נא לתקן את השדות המסומנים", fieldErrors };
+    delete fieldErrors.consents;
+    return { ok: false, status: 400, code: "invalid_input", message: "נא לתקן את השדות המסומנים", fieldErrors: { ...fieldErrors, ...consentErrors } };
   }
   const input = parsed.data;
 
-  for (const c of cfg.registration.consents) {
-    if (c.required && input.consents[c.id] !== true) {
-      return { ok: false, status: 400, code: "consent_required", message: "יש לאשר את התנאים הנדרשים", fieldErrors: { [`consent_${c.id}`]: "שדה חובה" } };
-    }
+  if (Object.keys(consentErrors).length) {
+    return { ok: false, status: 400, code: "consent_required", message: "נא לסמן את ההסכמות המסומנות", fieldErrors: consentErrors };
   }
 
   const nowMs = deps.now.getTime();

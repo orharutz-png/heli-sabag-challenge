@@ -68,6 +68,22 @@ export function RegistrationForm({ submitLabel, consents, note, fields = {}, mes
     e.preventDefault();
     if (busy) return;
     const fd = new FormData(e.currentTarget);
+    // v1.6.1: check everything in the browser first, mark ALL problems next to their fields and focus the first one.
+    const pre: Record<string, string> = {};
+    const name = String(fd.get("fullName") ?? "").replace(/\s+/g, " ").trim();
+    if (name.length < 2) pre.fullName = "נא להזין שם מלא";
+    const phoneDigits = String(fd.get("phone") ?? "").replace(/[\s\-().+]/g, "");
+    if (!/^\d{8,15}$/.test(phoneDigits)) pre.phone = messages.phoneInvalid ?? "נא להזין מספר טלפון תקין";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(fd.get("email") ?? "").trim())) pre.email = messages.emailInvalid ?? "נא להזין כתובת אימייל תקינה";
+    for (const c of consents) if (c.required && fd.get(`consent_${c.id}`) !== "on") pre[`consent_${c.id}`] = "יש לסמן כדי להמשיך";
+    const firstKey = Object.keys(pre)[0];
+    if (firstKey) {
+      setError(null);
+      setFieldErrors(pre);
+      const el = e.currentTarget.querySelector<HTMLElement>(firstKey.startsWith("consent_") ? `[name="${firstKey}"]` : `#${firstKey}`);
+      el?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     setFieldErrors({});
@@ -146,7 +162,7 @@ export function RegistrationForm({ submitLabel, consents, note, fields = {}, mes
       {consents.map((c) => (
         <div key={c.id}>
           <label className="check">
-            <input type="checkbox" name={`consent_${c.id}`} required={c.required} aria-invalid={!!fe(`consent_${c.id}`)} />
+            <input type="checkbox" name={`consent_${c.id}`} required={c.required} aria-invalid={!!fe(`consent_${c.id}`)} aria-describedby={fe(`consent_${c.id}`) ? `consent_${c.id}-err` : undefined} />
             <span>
               {c.label}
               {c.required && <span aria-hidden="true"> *</span>}
@@ -158,7 +174,7 @@ export function RegistrationForm({ submitLabel, consents, note, fields = {}, mes
               )}
             </span>
           </label>
-          {fe(`consent_${c.id}`) && <span className="err">{fe(`consent_${c.id}`)}</span>}
+          {fe(`consent_${c.id}`) && <span id={`consent_${c.id}-err`} className="err">{fe(`consent_${c.id}`)}</span>}
         </div>
       ))}
       <button type="submit" className="btn btn-primary btn-block" disabled={busy || success} aria-busy={busy}>
