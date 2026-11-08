@@ -23,14 +23,22 @@ type W = Window & {
 };
 
 const KEY = "cf_consent";
+/**
+ * v1.6.1: when the browser blocks storage (some in-app browsers / privacy settings), the visitor's choice is kept in
+ * memory for this page view. Before, "אישור" did nothing there: the banner never closed and no tag could start.
+ */
+let memChoice: string | null = null;
 const read = () => {
   try {
-    return localStorage.getItem(KEY);
+    const v = localStorage.getItem(KEY);
+    if (v) return v;
   } catch {
-    return null;
+    /* storage unavailable */
   }
+  return memChoice;
 };
 const write = (v: string) => {
+  memChoice = v;
   try {
     localStorage.setItem(KEY, v);
   } catch {
@@ -45,9 +53,11 @@ function loadScript(src: string) {
   document.head.appendChild(s);
 }
 
-/** v1.5.1: an event id is sent at most once per browser (localStorage, sessionStorage as fallback). */
+/** v1.5.1: an event id is sent at most once per browser (localStorage, sessionStorage as fallback; v1.6.1: memory as last resort). */
 const sentKey = (e: QueuedEvent) => `cf_ev:v1:${e.name}:${e.params.id}`;
+const sentMem = new Set<string>();
 function alreadySent(e: QueuedEvent) {
+  if (sentMem.has(sentKey(e))) return true;
   for (const s of [() => localStorage, () => sessionStorage]) {
     try {
       if (s().getItem(sentKey(e))) return true;
@@ -58,6 +68,7 @@ function alreadySent(e: QueuedEvent) {
   return false;
 }
 function markSent(e: QueuedEvent) {
+  sentMem.add(sentKey(e));
   for (const s of [() => localStorage, () => sessionStorage]) {
     try {
       s().setItem(sentKey(e), "1");

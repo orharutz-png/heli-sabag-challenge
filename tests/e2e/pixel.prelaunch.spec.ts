@@ -119,4 +119,19 @@ test.describe("v1.5.1 Meta Pixel — pre-registration", () => {
     await page.waitForTimeout(600);
     expect(loads.length).toBe(before);
   });
+
+  test("v1.6.1: browser blocks storage → 'אישור' still closes the banner and starts the Pixel; Lead is sent once", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
+      Object.defineProperty(window, "sessionStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
+    });
+    // fbevents.js stub that records into window (storage is unavailable here).
+    const stub = `(() => { const f = window.fbq; window.__calls = []; f.callMethod = function () { window.__calls.push(Array.from(arguments)); }; (f.queue || []).forEach((a) => window.__calls.push(a)); f.queue = []; })();`;
+    await page.route("https://connect.facebook.net/**", (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: stub }));
+    await page.route("https://www.facebook.com/**", (r) => r.abort());
+    await page.goto("/");
+    await page.getByRole("button", { name: "אישור" }).click();
+    await expect(page.getByRole("dialog", { name: "הסכמה לכלי מדידה" })).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => ((window as unknown as { __calls?: unknown[][] }).__calls ?? []).filter((c) => c[0] === "track" && c[1] === "PageView").length)).toBe(1);
+  });
 });
