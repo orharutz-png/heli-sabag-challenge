@@ -134,4 +134,17 @@ test.describe("v1.5.1 Meta Pixel — pre-registration", () => {
     await expect(page.getByRole("dialog", { name: "הסכמה לכלי מדידה" })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => ((window as unknown as { __calls?: unknown[][] }).__calls ?? []).filter((c) => c[0] === "track" && c[1] === "PageView").length)).toBe(1);
   });
+
+  test("v1.6.1: empty submit marks every field and the consent at once; one correct submit then succeeds (no retries)", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "עדכנו אותי כשההרשמה נפתחת" }).click();
+    await expect(page.locator("#fullName-err")).toBeVisible();
+    await expect(page.locator("#phone-err")).toBeVisible();
+    await expect(page.locator("#email-err")).toBeVisible();
+    const requiredConsents = await page.locator("form input[type=checkbox][required]").count();
+    await expect(page.locator("form .err")).toHaveCount(3 + requiredConsents);
+    await expect(page.locator("#fullName")).toBeFocused();
+    await expect(page).not.toHaveURL(/thank-you/);
+    await preRegister(page, `one-shot-${Date.now()}@example.com`);
+  });
 });
