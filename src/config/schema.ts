@@ -241,11 +241,21 @@ export const clientConfigSchema = z
        * enabled = the form collects leads only: rows are saved with payment_status "pre_registered",
        * no payment provider is called (checkout, mock and webhooks are closed), the portal is closed
        * (same as portalEnabled: false) and the thank-you page shows only thankYouTitle/thankYouText —
-       * never WhatsApp, portal or password. The form ignores schedule.registrationClosesAt while enabled.
+       * never portal or password, and no WhatsApp unless preRegistration.showWhatsapp is true (v1.6). The form ignores schedule.registrationClosesAt while enabled.
        * Turn it off to open the real registration; pre_registered rows stay in the sheet.
        */
       preRegistration: z
-        .object({ enabled: z.boolean(), thankYouTitle: nonEmpty, thankYouText: z.string() })
+        .object({
+          enabled: z.boolean(),
+          thankYouTitle: nonEmpty,
+          thankYouText: z.string(),
+          /**
+           * v1.6 (opt-in): also show the WhatsApp group button (whatsapp.groupUrl + thankYou.whatsappLabel)
+           * on the pre-registration thank-you page. Portal, password and payments stay closed. Default false
+           * keeps the v1.4 behaviour byte-for-byte (no WhatsApp anywhere in pre-registration).
+           */
+          showWhatsapp: z.boolean().default(false),
+        })
         .nullable()
         .default(null),
       /** Optional separate consent checkboxes (no extra contact fields). */

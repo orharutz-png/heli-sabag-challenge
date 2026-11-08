@@ -13,9 +13,10 @@ import demoNoPortal from "../config/demos/demo-noportal.config";
 import demoPrelaunch from "../config/demos/demo-prelaunch.config";
 import demoPixel from "../config/demos/demo-pixel.config";
 import demoPrelaunchPixel from "../config/demos/demo-prelaunch-pixel.config";
+import demoPrelaunchWa from "../config/demos/demo-prelaunch-wa.config";
 import { resolveConfig, ConfigError, isPreRegistration } from "../src/config/resolve";
 
-const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress, "demo-noportal": demoNoPortal, "demo-prelaunch": demoPrelaunch, "demo-pixel": demoPixel, "demo-prelaunch-pixel": demoPrelaunchPixel } as const;
+const profiles = { client: clientConfig, "demo-free": demoFree, "demo-paid": demoPaid, "demo-manual": demoManual, "demo-blocks": demoBlocks, "demo-progress": demoProgress, "demo-noportal": demoNoPortal, "demo-prelaunch": demoPrelaunch, "demo-pixel": demoPixel, "demo-prelaunch-pixel": demoPrelaunchPixel, "demo-prelaunch-wa": demoPrelaunchWa } as const;
 const profile = (process.env.CONFIG_PROFILE ?? "client") as keyof typeof profiles;
 const e = process.env;
 const blockers: string[] = [];
@@ -36,8 +37,9 @@ for (const [name, doc] of [["Privacy policy", cfg.legal.privacy], ["Terms of use
   if (doc.status === "missing" || doc.status === "draft_pending_approval") blockers.push(`${name}: ${doc.status}`);
 }
 const pre = isPreRegistration(cfg);
-if (pre) notes.push("PRE-REGISTRATION mode: leads only (pre_registered) — no payment, no portal, no WhatsApp link to visitors. Turn it off (and re-run this check) before opening the real registration.");
-if (!cfg.whatsapp.groupUrl) (pre ? notes : blockers).push("WhatsApp group link missing");
+const preWa = pre && cfg.registration.preRegistration!.showWhatsapp;
+if (pre) notes.push(`PRE-REGISTRATION mode: leads only (pre_registered) — no payment, no portal${preWa ? "; WhatsApp group button shown on the thank-you page (showWhatsapp)" : ", no WhatsApp link to visitors"}. Turn it off (and re-run this check) before opening the real registration.`);
+if (!cfg.whatsapp.groupUrl) (pre && !preWa ? notes : blockers).push(preWa ? "WhatsApp group link missing (preRegistration.showWhatsapp is on)" : "WhatsApp group link missing");
 if (!cfg.schedule.datesConfirmed) (pre ? notes : blockers).push("Challenge dates not confirmed (schedule.datesConfirmed = false; opensAt values are placeholders — not shown publicly)");
 if (e.APP_ENV !== "production") blockers.push(`APP_ENV is "${e.APP_ENV ?? "development"}" (must be production)`);
 if (pre) {

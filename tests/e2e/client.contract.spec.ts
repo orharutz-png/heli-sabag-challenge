@@ -81,7 +81,13 @@ test.describe("client landing contract", () => {
       await page.locator(`#register input[name="consent_${c.id}"]`).check();
     }
     await page.locator("#register button[type=submit]").click();
-    if (cfg.registration.mode === "free") {
+    if (cfg.registration.preRegistration?.enabled) {
+      // v1.4/v1.6: pre-registration (free or paid) saves a lead only — thank-you without any access details.
+      await expect(page).toHaveURL(/\/thank-you$/, { timeout: 15_000 });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(cfg.registration.preRegistration.thankYouTitle);
+      await expect(page.getByTestId("access-details")).toHaveCount(0);
+      await expect(page.getByTestId("pre-whatsapp")).toHaveCount(cfg.registration.preRegistration.showWhatsapp && cfg.whatsapp.groupUrl ? 1 : 0);
+    } else if (cfg.registration.mode === "free") {
       await expect(page).toHaveURL(/\/thank-you$/, { timeout: 15_000 });
       await expect(page.getByTestId("access-details")).toBeVisible();
     } else {

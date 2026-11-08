@@ -46,6 +46,8 @@ export default defineConfig({
     // v1.5.1: Meta Pixel behaviour (fbevents.js is stubbed — no request leaves the test machine).
     { name: "pixel", testMatch: /pixel\.paid\.spec\.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3109" } },
     { name: "pixel-prelaunch", testMatch: /pixel\.prelaunch\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3110" } },
+    // v1.6: free pre-registration with the optional WhatsApp button on the thank-you page.
+    { name: "prelaunch-wa", testMatch: /prelaunch\.whatsapp\.spec\.ts/, use: { ...devices["Pixel 7"], baseURL: "http://localhost:3111" } },
   ],
   webServer: [
     server("demo-free", 3100),
@@ -63,6 +65,7 @@ export default defineConfig({
     server("demo-prelaunch", 3108),
     server("demo-pixel", 3109),
     server("demo-prelaunch-pixel", 3110),
+    server("demo-prelaunch-wa", 3111),
     // Contract runs on real time (APP_ENV=preview disables x-test-now) against the client profile.
     { ...server("client", 3105), env: { ...common, APP_ENV: "preview", CONFIG_PROFILE: "client" } },
   ],
