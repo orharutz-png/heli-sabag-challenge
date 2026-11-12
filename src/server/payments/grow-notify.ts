@@ -259,7 +259,11 @@ export function matchRegistration(rows: RegistrationRow[], n: GrowNotification, 
   return { kind: "linked", row: candidates[candidates.length - 1]!, basis, candidates: candidates.length };
 }
 
-export type GrowResult = { status: number; body: Record<string, unknown> };
+/**
+ * `autoApprove` is set ONLY when the notification passed every check (see growNotify.autoApprove in the schema) and was just
+ * linked to exactly one registration. It is never part of the HTTP response.
+ */
+export type GrowResult = { status: number; body: Record<string, unknown>; autoApprove?: { registrationId: string; transactionId: string } };
 
 /**
  * Handle one notification. Caller has already checked the token and that the endpoint is enabled.
@@ -369,7 +373,9 @@ export async function handleGrowNotification(
 
     await sheet.appendLog(logTab, base(verdict, extra));
     logEvent("grow_notify", { verdict, ip_published: ipPublished });
-    return { status: 200, body: { ok: true, result: verdict } };
+    const eligible =
+      verdict === "linked" && !!paid.growNotify?.autoApprove && !!expectedLink && n.paymentLinkProcessId === expectedLink && (ipPublished === "yes" || (ipPublished === "simulation" && !!input.simulatedBy)) && !!extra.registration_id;
+    return { status: 200, body: { ok: true, result: verdict }, ...(eligible ? { autoApprove: { registrationId: extra.registration_id!, transactionId: n.transactionId } } : {}) };
   } catch {
     logEvent("grow_notify_store_failed", {});
     return { status: 503, body: { ok: false, code: "temporarily_unavailable" } };

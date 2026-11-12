@@ -18,7 +18,8 @@ import type { RegistrationRow } from "../sheets/types";
 
 export const LEDGER_HEADERS = ["at", "event_id", "actor", "role", "action", "registration_id", "transaction_id", "data", "note"] as const;
 
-export type Role = "owner" | "manager" | "viewer";
+/** "system" = the Grow-notification auto-approval (never a login role; ADMIN_ACCOUNTS cannot create it). */
+export type Role = "owner" | "manager" | "viewer" | "system";
 
 export type LedgerAction =
   | "txn_manual"
@@ -40,7 +41,7 @@ export const ACTION_ROLES: Record<LedgerAction, readonly Role[]> = {
   link: ["owner", "manager"],
   unlink: ["owner", "manager"],
   review: ["owner", "manager"],
-  approve: ["owner"],
+  approve: ["owner", "system"],
   reject_payment: ["owner"],
   flag_duplicate: ["owner", "manager"],
   refund_request: ["owner", "manager"],
@@ -139,7 +140,7 @@ export type DeskState = {
 };
 
 const TX_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const ROLES: readonly Role[] = ["owner", "manager", "viewer"];
+const ROLES: readonly Role[] = ["owner", "manager", "viewer", "system"];
 const ACTIONS = Object.keys(ACTION_ROLES) as LedgerAction[];
 
 /** Grow log verdicts that describe a real paid notification for the right amount. */

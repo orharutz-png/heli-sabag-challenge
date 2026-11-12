@@ -119,6 +119,18 @@ export async function recordAction(cfg: ResolvedConfig, sheet: RegistrationSheet
   });
 }
 
+/** Approval of a fully checked Grow notification (see growNotify.autoApprove). Same ledger and rules as a person; actor "system". Failure leaves the payment linked for a person. */
+export async function autoApproveGrow(cfg: ResolvedConfig, sheet: RegistrationSheet, a: { registrationId: string; transactionId: string }, now: Date): Promise<boolean> {
+  const r = await recordAction(
+    cfg,
+    sheet,
+    { actor: "grow-notify (auto)", role: "system", action: "approve", registrationId: a.registrationId, transactionId: a.transactionId, data: { confirm: "yes" }, note: "auto: published Grow IP, pinned link, exact price, unique phone match, first sight of this transaction (unsigned notification)" },
+    now,
+  ).catch(() => ({ ok: false as const, reason: "unavailable" }));
+  logEvent("grow_auto_approve", { ok: r.ok });
+  return r.ok;
+}
+
 /**
  * Keep the registrations tab readable for people who look at the sheet: mirror the result of money-related
  * actions into payment_status / transaction_id / payment_verified_at. The ledger stays the source of truth —

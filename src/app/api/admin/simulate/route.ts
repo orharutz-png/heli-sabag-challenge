@@ -7,6 +7,7 @@ import { isSameOrigin } from "@/server/http";
 import { rateLimit } from "@/server/rate-limit";
 import { nowFromRequest } from "@/server/clock";
 import { adminAvailable, adminFromRequest, safeBack } from "@/server/purchases/guard";
+import { autoApproveGrow } from "@/server/purchases/store";
 import { growNotifyEnabled, handleGrowNotification } from "@/server/payments/grow-notify";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,7 @@ export async function POST(req: Request) {
     },
   };
   const r = await handleGrowNotification(cfg, getSheet(), { raw: JSON.stringify(body), contentType: "application/json", sourceIp: "simulation", simulatedBy: admin.name }, now);
+  if (r.autoApprove) await autoApproveGrow(cfg, getSheet(), r.autoApprove, now);
   back.searchParams.set("msg", r.status === 200 ? `sim_${String(r.body.result)}` : "unavailable");
   back.searchParams.set("simtx", tx);
   return NextResponse.redirect(back, 303);

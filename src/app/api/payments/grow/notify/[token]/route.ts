@@ -6,6 +6,7 @@ import { logEvent } from "@/server/http";
 import { rateLimit } from "@/server/rate-limit";
 import { nowFromRequest } from "@/server/clock";
 import { growNotifyEnabled, growSourceIp, growTokenMatches, handleGrowNotification, MAX_BODY } from "@/server/payments/grow-notify";
+import { autoApproveGrow } from "@/server/purchases/store";
 import { growApiConfig, lookupPaymentLink } from "@/server/payments/grow-api";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
     { raw, contentType: req.headers.get("content-type") ?? "", sourceIp, apiCheck: api ? (n) => lookupPaymentLink(api, n) : undefined },
     nowFromRequest(req),
   );
+  if (r.autoApprove) await autoApproveGrow(cfg, getSheet(), r.autoApprove, nowFromRequest(req));
   return NextResponse.json(r.body, { status: r.status, headers: { "cache-control": "no-store" } });
 }
 

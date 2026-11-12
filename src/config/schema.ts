@@ -122,6 +122,13 @@ const paidSettings = z.object({
       enabled: z.boolean().default(false),
       /** Grow `paymentLinkProcessId` of the client's fixed link. When set, notifications for any other link are not linked to registrations. */
       paymentLinkProcessId: z.string().regex(/^\d+$/).nullable().default(null),
+      /**
+       * Automatic approval of a Grow notification that passes EVERY check: valid secret URL, source IP published by Grow
+       * (read from Vercel-set headers only), status paid, exact price, the pinned paymentLinkProcessId, one unambiguous
+       * pending registration (phone), first time this transaction is seen. The notification is NOT signed: this is not
+       * cryptographic proof of payment. Anything else stays blocked for a person. Requires paymentLinkProcessId and purchaseDesk. Default false.
+       */
+      autoApprove: z.boolean().default(false),
     })
     .nullable()
     .default(null),
@@ -440,6 +447,9 @@ export const clientConfigSchema = z
     }
     if (cfg.registration.paid?.growNotify?.enabled && cfg.registration.paid.provider !== "manual") {
       ctx.addIssue({ code: "custom", path: ["registration", "paid", "growNotify"], message: "growNotify is only for the \"manual\" provider (Grow fixed payment link)" });
+    }
+    if (cfg.registration.paid?.growNotify?.autoApprove && (!cfg.registration.paid.growNotify.paymentLinkProcessId || !cfg.registration.paid.purchaseDesk?.enabled || !cfg.registration.paid.growNotify.enabled)) {
+      ctx.addIssue({ code: "custom", path: ["registration", "paid", "growNotify", "autoApprove"], message: "autoApprove requires growNotify.enabled, growNotify.paymentLinkProcessId and purchaseDesk.enabled" });
     }
     if (cfg.registration.paid?.provider === "manual" && !cfg.registration.paid.manualCheckoutUrl) {
       ctx.addIssue({ code: "custom", path: ["registration", "paid", "manualCheckoutUrl"], message: "Manual provider requires manualCheckoutUrl" });
