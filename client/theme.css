@@ -3,3 +3,39 @@
  * Loaded after the template's globals.css. Brand colors/fonts normally come from client.config.ts;
  * use this file only for extra touches. Landing-specific styles belong in client/landing/*.module.css.
  */
+
+/*
+ * תיקון RTL לסימן ה"וי" של .ticks בתבנית המשותפת (src/app/globals.css).
+ * שם הוא בנוי מ-border-inline-start + border-bottom, ולכן בעברית הוא נוצר
+ * במראה הפוך ונראה כמו חץ ולא כמו וי. כאן הוא נבנה מגבולות פיזיים.
+ * זהו באג בתבנית — דווח לאור כבקשת שינוי תבנית. ההחלפה כאן היא מקומית בלבד.
+ */
+.ticks li::after {
+  inset-inline-start: auto;
+  left: auto;
+  right: 7px;
+  border-inline-start: 0;
+  border-left: 2px solid var(--c-text);
+  border-bottom: 2px solid var(--c-text);
+  transform: rotate(-45deg);
+}
+
+/*
+ * אזור וידאו שטרם הועלה: התבנית מרנדרת משולש "Play" בתוך עיגול לבן
+ * (src/app/portal/page.tsx + .video-placeholder-icon), וזה נקרא ככפתור ניגון
+ * גם כשאין סרטון. ההנחיה לאתר הזה היא לא להציג כפתור Play מטעה, ולכן
+ * המשולש מוחלף כאן בסימן המתנה ניטרלי. דווח לאור כבקשת שינוי תבנית.
+ */
+.video-placeholder-icon {
+  font-size: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--border);
+}
+
+.video-placeholder-icon::after {
+  content: "…";
+  font-size: 1.6rem;
+  line-height: 0.5;
+  color: var(--c-muted);
+}

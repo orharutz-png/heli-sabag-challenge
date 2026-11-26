@@ -1,0 +1,1063 @@
+/*
+ * דף הנחיתה של חלי סבג. Mobile first (360px ומעלה), RTL.
+ * הצבעים והפונטים מגיעים ממשתני ה-CSS שהתבנית מזריקה מ-client.config.ts.
+ * כל האנימציות מכובות תחת prefers-reduced-motion (בסוף הקובץ).
+ */
+
+/* ── טיפוגרפיה ─────────────────────────────────────────────── */
+
+.h1,
+.head h2,
+.aboutText h2,
+.fitCard h2 {
+  font-family: "Heebo", var(--font), system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.h1 {
+  font-size: clamp(1.95rem, 7.2vw, 3.3rem);
+  max-width: 19ch;
+  margin: 0 0 14px;
+}
+
+.head {
+  margin-bottom: 28px;
+  max-width: 62ch;
+}
+
+.head h2 {
+  font-size: clamp(1.5rem, 5vw, 2.2rem);
+  margin: 0 0 10px;
+}
+
+.headIntro {
+  color: var(--c-muted);
+  font-size: 1.03rem;
+  line-height: 1.75;
+  margin: 0;
+  max-width: 58ch;
+}
+
+.lead {
+  font-size: clamp(1.05rem, 3.6vw, 1.3rem);
+  line-height: 1.6;
+  color: var(--c-muted);
+  max-width: 40ch;
+  margin: 0 0 24px;
+}
+
+.eyebrow,
+.eyebrowSm {
+  display: inline-block;
+  font-weight: 700;
+  color: var(--c-primary);
+  background: color-mix(in srgb, var(--c-secondary) 55%, var(--c-surface));
+  border-radius: 999px;
+  margin-bottom: 16px;
+}
+
+.eyebrow {
+  font-size: 0.85rem;
+  padding: 6px 14px;
+}
+
+.eyebrowSm {
+  font-size: 0.8rem;
+  padding: 5px 12px;
+  letter-spacing: 0.01em;
+}
+
+/* ── כפתור בסגנון שלה: גלולה דו-שכבתית עם "שפה" צבעונית וצל רך ── */
+
+.pill {
+  border-radius: 46px;
+  padding-inline: 30px;
+  min-height: 56px;
+  box-shadow:
+    0 5px 0 0 color-mix(in srgb, var(--c-primary) 62%, #000),
+    0 14px 26px -14px rgb(0 0 0 / 0.45);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.pill:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 6px 0 0 color-mix(in srgb, var(--c-primary) 62%, #000),
+    0 18px 30px -14px rgb(0 0 0 / 0.45);
+}
+
+.pill:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 0 color-mix(in srgb, var(--c-primary) 62%, #000),
+    0 8px 16px -12px rgb(0 0 0 / 0.45);
+}
+
+/* ── מקטעים ────────────────────────────────────────────────── */
+
+.section,
+.sectionAlt,
+.sectionDeep,
+.register {
+  padding-block: 56px;
+}
+
+.sectionAlt {
+  background: var(--c-surface);
+}
+
+.sectionDeep {
+  background: color-mix(in srgb, var(--c-secondary) 46%, var(--c-bg));
+}
+
+.register {
+  background: var(--c-surface);
+  padding-bottom: 72px;
+  scroll-margin-top: 16px;
+}
+
+/* ── Hero ──────────────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  padding-block: 28px 0;
+  background:
+    radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--c-secondary) 62%, transparent) 0%, transparent 62%),
+    var(--c-bg);
+}
+
+.heroGrid {
+  display: grid;
+  gap: 30px;
+  padding-bottom: 54px;
+}
+
+.heroText {
+  min-width: 0;
+}
+
+.facts {
+  list-style: none;
+  margin: 0 0 26px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-width: 34ch;
+}
+
+.facts li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-text) 10%, transparent);
+}
+
+.facts li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.factK {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--c-muted);
+  letter-spacing: 0.02em;
+}
+
+.factV {
+  font-weight: 600;
+}
+
+.heroCta {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.heroNote {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--c-muted);
+}
+
+.heroMedia {
+  margin: 0;
+}
+
+/* מסגרת אורגנית: פינות א-סימטריות, לא עיגול סטנדרטי */
+.heroFrame {
+  position: relative;
+  border-radius: 48% 48% 42% 42% / 18% 18% 10% 10%;
+  overflow: hidden;
+  background: var(--c-surface);
+  box-shadow: 0 24px 50px -28px rgb(0 0 0 / 0.5);
+}
+
+.heroImg,
+.aboutImg,
+.vslImg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.heroCaption {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: var(--c-muted);
+  text-align: center;
+}
+
+.wave {
+  display: block;
+  width: 100%;
+  height: 34px;
+  color: var(--c-surface);
+}
+
+/* ── אזור VSL ──────────────────────────────────────────────── */
+
+.vsl {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c-text) 86%, #000);
+  display: grid;
+}
+
+.vslImg {
+  grid-area: 1 / 1;
+  object-fit: cover;
+  width: 100%;
+  max-height: 440px;
+  opacity: 0.55;
+  filter: grayscale(0.25);
+}
+
+.vslOverlay {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  padding: 28px 22px;
+  color: #fff;
+}
+
+.vslOverlay p {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 0.96rem;
+  opacity: 0.92;
+}
+
+.vslTag {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1.5px dashed rgb(255 255 255 / 0.65);
+}
+
+/* ── אזור ההזדהות ──────────────────────────────────────────── */
+
+.picker {
+  display: grid;
+  gap: 16px;
+}
+
+.pickerLabel {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 16px 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--c-text) 14%, transparent);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.chip:hover {
+  border-color: var(--c-primary);
+}
+
+.chip:active {
+  transform: scale(0.98);
+}
+
+.chip[data-on="true"] {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+  color: var(--c-primary-text);
+}
+
+.chipIcon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.pickerPanel {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  background: var(--c-surface);
+  border-radius: var(--radius);
+  border-inline-start: 4px solid var(--c-secondary);
+  padding: 18px 18px 18px 16px;
+  min-height: 118px;
+  transition: border-color 0.2s ease;
+}
+
+.pickerPanel[data-filled="true"] {
+  border-inline-start-color: var(--c-primary);
+}
+
+.pickerPanel p {
+  margin: 0;
+  line-height: 1.72;
+}
+
+.pickerPanelIcon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  color: var(--c-primary);
+  margin-top: 2px;
+}
+
+.pickerPanelTitle {
+  display: block;
+  margin-bottom: 4px;
+  font-family: "Heebo", var(--font), sans-serif;
+}
+
+.pickerPanelEmpty {
+  color: var(--c-muted);
+}
+
+.privacyNote {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--c-muted);
+}
+
+/* ── הלופ ההורי ────────────────────────────────────────────── */
+
+.loop {
+  display: grid;
+  gap: 18px;
+}
+
+.toggle {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  background: var(--c-surface);
+  border-radius: 999px;
+  justify-self: start;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 10%, transparent);
+}
+
+.toggleBtn {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.93rem;
+  color: var(--c-muted);
+  padding: 10px 18px;
+  min-height: 44px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.toggleBtn[data-on="true"] {
+  background: var(--c-primary);
+  color: var(--c-primary-text);
+}
+
+.loopPanel {
+  background: var(--c-surface);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  box-shadow: var(--shadow);
+}
+
+.loopTitle {
+  margin: 0 0 16px;
+  font-family: "Heebo", var(--font), sans-serif;
+  font-size: 1.12rem;
+}
+
+.loopSteps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  counter-reset: none;
+}
+
+.loopStep {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  padding-bottom: 18px;
+  position: relative;
+}
+
+/* הקו שמחבר בין השלבים */
+.loopStep:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 15px;
+  top: 34px;
+  bottom: 2px;
+  width: 2px;
+  background: color-mix(in srgb, var(--c-text) 12%, transparent);
+}
+
+.loopPanel[data-view="path"] .loopStep:not(:last-child)::before {
+  background: color-mix(in srgb, var(--c-primary) 42%, transparent);
+}
+
+.loopStep:last-child {
+  padding-bottom: 0;
+}
+
+.loopStep strong {
+  display: block;
+  font-family: "Heebo", var(--font), sans-serif;
+  margin-bottom: 2px;
+}
+
+.loopStep span:last-child {
+  color: var(--c-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.loopNum {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  flex: none;
+  background: color-mix(in srgb, var(--c-text) 8%, var(--c-surface));
+  color: var(--c-muted);
+  box-shadow: 0 0 0 4px var(--c-surface);
+  position: relative;
+  z-index: 1;
+}
+
+.loopPanel[data-view="path"] .loopNum {
+  background: var(--c-primary);
+  color: var(--c-primary-text);
+}
+
+/* השלב האחרון בלופ חוזר להתחלה — מסומן כמעגל פתוח */
+.loopPanel[data-view="loop"] .loopStep:last-child .loopNum {
+  background: transparent;
+  box-shadow: 0 0 0 4px var(--c-surface), inset 0 0 0 2px color-mix(in srgb, var(--c-text) 30%, transparent);
+}
+
+.loopCaption {
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--c-text) 10%, transparent);
+  font-size: 0.9rem;
+  color: var(--c-muted);
+}
+
+.midCta {
+  margin-top: 30px;
+  display: flex;
+  justify-content: center;
+}
+
+/* ── מה מקבלים ─────────────────────────────────────────────── */
+
+.getList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.getItem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: start;
+  background: var(--c-surface);
+  border-radius: var(--radius);
+  padding: 17px 18px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  line-height: 1.6;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.getItem:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.getMark {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c-secondary);
+  position: relative;
+  flex: none;
+  margin-top: 1px;
+}
+
+/* גבולות פיזיים (left/bottom) ולא לוגיים — אחרת סימן הוי מתהפך ב-RTL ונראה כמו חץ. */
+.getMark::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 7px;
+  width: 8px;
+  height: 5px;
+  border-left: 2px solid var(--c-text);
+  border-bottom: 2px solid var(--c-text);
+  transform: rotate(-45deg);
+}
+
+/* ── מה משתנה ──────────────────────────────────────────────── */
+
+.shift {
+  display: grid;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.shiftCol {
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.shiftCol h3 {
+  margin: 0 0 12px;
+  font-family: "Heebo", var(--font), sans-serif;
+  font-size: 1.05rem;
+}
+
+.shiftCol ul {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 8px;
+  line-height: 1.6;
+}
+
+.shiftCol[data-tone="before"] {
+  background: color-mix(in srgb, var(--c-text) 5%, var(--c-bg));
+  color: var(--c-muted);
+}
+
+.shiftCol[data-tone="after"] {
+  background: color-mix(in srgb, var(--c-secondary) 52%, var(--c-surface));
+  box-shadow: var(--shadow);
+}
+
+.shiftArrow {
+  justify-self: center;
+  width: 30px;
+  height: 30px;
+  border-left: 2.5px solid var(--c-primary);
+  border-bottom: 2.5px solid var(--c-primary);
+  transform: rotate(-45deg);
+  margin-block: -4px;
+}
+
+/* ── סילבוס ────────────────────────────────────────────────── */
+
+.journey {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  position: relative;
+}
+
+.journeyItem {
+  position: relative;
+}
+
+.journeyCard {
+  background: var(--c-surface);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  overflow: hidden;
+  transition: box-shadow 0.18s ease;
+}
+
+.journeyCard[open] {
+  box-shadow: var(--shadow);
+}
+
+.journeySummary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 18px;
+  cursor: pointer;
+  list-style: none;
+  min-height: 56px;
+}
+
+.journeySummary::-webkit-details-marker {
+  display: none;
+}
+
+.journeyBadge {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--c-secondary) 58%, var(--c-surface));
+  color: var(--c-primary);
+  flex: none;
+}
+
+.journeyIcon {
+  width: 26px;
+  height: 26px;
+}
+
+.journeyHead {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.journeyDay {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--c-primary);
+}
+
+.journeyTitle {
+  font-family: "Heebo", var(--font), sans-serif;
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+
+.journeyTeaser {
+  font-size: 0.9rem;
+  color: var(--c-muted);
+}
+
+.journeyChevron,
+.faqChevron {
+  width: 10px;
+  height: 10px;
+  border-left: 2px solid var(--c-muted);
+  border-bottom: 2px solid var(--c-muted);
+  transform: rotate(-45deg);
+  margin-bottom: 4px;
+  flex: none;
+  transition: transform 0.2s ease;
+}
+
+.journeyCard[open] .journeyChevron,
+.faqItem[open] .faqChevron {
+  transform: rotate(135deg);
+  margin-bottom: 0;
+  margin-top: 4px;
+}
+
+.journeyPoints {
+  margin: 0;
+  padding: 0 18px 20px 18px;
+  padding-inline-start: 78px;
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.journeyPoints li {
+  position: relative;
+  padding-inline-start: 18px;
+  color: var(--c-muted);
+  line-height: 1.6;
+}
+
+.journeyPoints li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.62em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-secondary);
+}
+
+/* ── המלצות ────────────────────────────────────────────────── */
+
+.quotes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.quote {
+  background: var(--c-surface);
+  border-radius: var(--radius);
+  padding: 22px 20px 16px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  position: relative;
+}
+
+.quote::before {
+  content: "”";
+  position: absolute;
+  inset-inline-start: 16px;
+  top: -2px;
+  font-size: 3.2rem;
+  line-height: 1;
+  color: var(--c-secondary);
+  font-family: "Heebo", var(--font), serif;
+}
+
+.quote blockquote {
+  margin: 0;
+  padding-inline-start: 26px;
+}
+
+.quote blockquote p {
+  margin: 0;
+  line-height: 1.75;
+}
+
+.quoteFoot {
+  margin-top: 14px;
+  padding-inline-start: 26px;
+}
+
+.quoteTheme {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--c-primary);
+  background: color-mix(in srgb, var(--c-secondary) 45%, var(--c-surface));
+  border-radius: 999px;
+  padding: 4px 11px;
+  display: inline-block;
+}
+
+.quotesNote {
+  margin: 20px 0 0;
+  font-size: 0.85rem;
+  color: var(--c-muted);
+  text-align: center;
+}
+
+/* ── אודות ─────────────────────────────────────────────────── */
+
+.about {
+  display: grid;
+  gap: 26px;
+  align-items: center;
+}
+
+.aboutMedia {
+  max-width: 320px;
+  margin-inline: auto;
+}
+
+.aboutImg {
+  border-radius: 46% 46% 44% 44% / 14% 14% 10% 10%;
+  box-shadow: 0 20px 44px -26px rgb(0 0 0 / 0.55);
+}
+
+.aboutText h2 {
+  font-size: clamp(1.45rem, 5vw, 2rem);
+  margin: 0 0 14px;
+}
+
+.aboutText p {
+  line-height: 1.8;
+  margin: 0 0 14px;
+}
+
+.aboutText p:last-child {
+  margin-bottom: 0;
+}
+
+/* ── למי זה מתאים ──────────────────────────────────────────── */
+
+.fit {
+  display: grid;
+  gap: 14px;
+}
+
+.fitCard {
+  border-radius: var(--radius);
+  padding: 24px 22px;
+}
+
+.fitCard h2 {
+  font-size: 1.22rem;
+  margin: 0 0 16px;
+}
+
+.fitCard[data-tone="yes"] {
+  background: color-mix(in srgb, var(--c-secondary) 50%, var(--c-surface));
+  box-shadow: var(--shadow);
+}
+
+.fitCard[data-tone="no"] {
+  background: color-mix(in srgb, var(--c-text) 4%, var(--c-bg));
+}
+
+.crosses {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  color: var(--c-muted);
+}
+
+.crosses li {
+  position: relative;
+  padding-inline-start: 32px;
+  line-height: 1.6;
+}
+
+.crosses li::before,
+.crosses li::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 0.72em;
+  width: 14px;
+  height: 2px;
+  background: color-mix(in srgb, var(--c-text) 38%, transparent);
+}
+
+.crosses li::before {
+  transform: rotate(45deg);
+}
+
+.crosses li::after {
+  transform: rotate(-45deg);
+}
+
+/* ── שאלות נפוצות ──────────────────────────────────────────── */
+
+.faq {
+  display: grid;
+  gap: 10px;
+}
+
+.faqItem {
+  background: var(--c-surface);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  overflow: hidden;
+}
+
+.faqItem summary {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 54px;
+  list-style: none;
+}
+
+.faqItem summary::-webkit-details-marker {
+  display: none;
+}
+
+.faqItem p {
+  margin: 0;
+  padding: 0 18px 18px;
+  color: var(--c-muted);
+  line-height: 1.75;
+}
+
+/* ── הרשמה ─────────────────────────────────────────────────── */
+
+.formCard {
+  border-top-width: 6px;
+}
+
+.underForm {
+  margin: 16px 0 0;
+  text-align: center;
+  color: var(--c-muted);
+  font-size: 0.92rem;
+}
+
+/* ── Scroll reveal ─────────────────────────────────────────── */
+
+/* בלי data-shown (רינדור שרת, בלי JS, בלי IntersectionObserver) — גלוי לחלוטין. */
+.reveal[data-shown="false"] {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.reveal[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+/* ── דסקטופ ────────────────────────────────────────────────── */
+
+@media (min-width: 760px) {
+  .section,
+  .sectionAlt,
+  .sectionDeep,
+  .register {
+    padding-block: 84px;
+  }
+
+  .hero {
+    padding-block: 44px 0;
+  }
+
+  .heroGrid {
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 52px;
+    align-items: center;
+    padding-bottom: 76px;
+  }
+
+  .heroMedia {
+    max-width: 420px;
+    justify-self: end;
+    width: 100%;
+  }
+
+  .head {
+    margin-bottom: 36px;
+  }
+
+  .shift {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+  }
+
+  /* דסקטופ RTL: "במקום" מימין, "את עוברת ל" משמאל — החץ מצביע שמאלה. */
+  .shiftArrow {
+    transform: rotate(45deg);
+    align-self: center;
+    margin: 0;
+  }
+
+  .getList {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .quotes {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .about {
+    grid-template-columns: 0.8fr 1.2fr;
+    gap: 46px;
+  }
+
+  .aboutMedia {
+    max-width: none;
+  }
+
+  .fit {
+    grid-template-columns: 1.1fr 0.9fr;
+    align-items: start;
+  }
+
+  .wave {
+    height: 52px;
+  }
+}
+
+@media (min-width: 1040px) {
+  .quotes {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ── נגישות: מיקוד נראה ותנועה מופחתת ──────────────────────── */
+
+.chip:focus-visible,
+.toggleBtn:focus-visible,
+.journeySummary:focus-visible,
+.faqItem summary:focus-visible,
+.pill:focus-visible {
+  outline: 3px solid var(--c-primary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .pill,
+  .chip,
+  .getItem,
+  .toggleBtn,
+  .journeyChevron,
+  .faqChevron,
+  .journeyCard,
+  .pickerPanel {
+    transition: none;
+  }
+
+  .pill:hover,
+  .pill:active,
+  .getItem:hover {
+    transform: none;
+  }
+}
