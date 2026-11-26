@@ -1,3 +1,9 @@
+/*
+ * ===================== ענף QA — אל תשיק מכאן =====================
+ * בחינת ההמלצות: TESTIMONIALS_PUBLICATION_CONSENT הודלק ב-copy.ts.
+ * ההמלצות כאן לא אושרו לפרסום. אין למזג את הענף הזה ל-main.
+ * ================================================================
+ */
 import { defineClientConfig } from "./src/config/schema";
 
 /**
@@ -99,7 +105,7 @@ export default defineClientConfig({
 
   landing: {
     hero: {
-      eyebrow: "אתגר חינמי · 5 ימים · להורים לילדים בגילאי 3–9",
+      eyebrow: "QA · בחינת המלצות · אתגר חינמי · 5 ימים",
       title: "להחזיר את שיתוף הפעולה בבית, בלי לאבד את הקשר עם הילדים שלך",
       subtitle: "SOS להורים — 5 ימים של תגובה חדשה בזמן אמת.",
       ctaLabel: "אני רוצה להצטרף לאתגר",
@@ -731,7 +737,7 @@ export default defineClientConfig({
   whatsapp: { groupUrl: null },
 
   portal: {
-    title: "פורטל האתגר · SOS להורים",
+    title: "QA · פורטל האתגר · SOS להורים",
     intro:
       "חמישה ימים, יום אחרי יום. כל יום נפתח לכולן באותה שעה — 08:00 — ונשאר פתוח עד סגירת הפורטל.",
     loginTitle: "כניסה לפורטל האתגר",
