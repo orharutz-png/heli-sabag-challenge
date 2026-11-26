@@ -25,6 +25,29 @@ import { defineClientConfig } from "./src/config/schema";
  * טיוטות ממתינות לאישור חלי: כל הקופי (copyStatus), התאריכים, המסמכים המשפטיים,
  * המשפט "מלווה הורים בזום כבר 5 שנים", וההמלצות.
  */
+/**
+ * ======================== צ'קליסט השקה — כל מה שצריך להתהפך ========================
+ * כל אחד מאלה הוא ערך של שלב Preview. אין להשיק לפני שעברו אחד-אחד:
+ *
+ *  1. meta.isDemo                    true  → false      (אחרי שכל השאר סודר)
+ *  2. copyStatus                     draft → client_approved   (אישור חלי בכתב)
+ *  3. challenge.sheetTabName         "בדיקות Preview" → "מחזור 2027-01"
+ *  4. thankYou.text                  להסיר את שורת "⚠️ סביבת בדיקה" הראשונה
+ *  5. whatsapp.groupUrl              null  → קישור הקבוצה האמיתי
+ *  6. legal.privacy.status           draft → client_approved / client_provided
+ *  7. legal.terms.status             draft → client_approved / client_provided
+ *  8. legal.contactEmail             null  → כתובת יצירת קשר לנושאי פרטיות
+ *  9. days[].content.videos          להוסיף קישורי YouTube/Vimeo לכל חמשת הימים
+ * 10. schedule.*                     אישור התאריכים מול חלי
+ * 11. analytics.*                    מזהי GA4 ו-Meta Pixel, אם רוצים מדידה
+ * 12. copy.ts → TESTIMONIALS_PUBLICATION_CONSENT   false → true, רק עם אישור בכתב
+ *
+ * ובמשתני הסביבה ב-Vercel: SHEETS_MODE=mock → google, ולהזין PORTAL_PASSWORD,
+ * SESSION_SECRET ו-GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY.
+ *
+ * `npm run check:readiness` מאמת את רובם ומסרב להשקה כל עוד נשאר חוסם.
+ * ================================================================================
+ */
 export default defineClientConfig({
   meta: {
     clientId: "heli-sabag",
@@ -680,7 +703,9 @@ export default defineClientConfig({
 
   thankYou: {
     title: "איזה כיף שהצטרפת!",
-    text: "עכשיו אנחנו מתחילות ליצור דרך חדשה להגיב ברגעים המאתגרים בבית. שלושה דברים קטנים לפני שאנחנו מתחילות.",
+    // ⚠️ שורת האזהרה הראשונה היא זמנית, לשלב ה-Preview בלבד: כל עוד SHEETS_MODE=mock
+    //    ההרשמה נשמרת באחסון זמני של סביבת הבדיקה ולא בגיליון של חלי. להסיר בהשקה.
+    text: "⚠️ סביבת בדיקה: ההרשמה הזו נשמרה באחסון זמני של ה-Preview ולא בגיליון ההרשמות של חלי. זו אינה הרשמה אמיתית.\n\nעכשיו אנחנו מתחילות ליצור דרך חדשה להגיב ברגעים המאתגרים בבית. שלושה דברים קטנים לפני שאנחנו מתחילות.",
     whatsappLabel: "הצטרפות לקבוצת הוואטסאפ של האתגר",
     whatsappText: "הקבוצה היא המקום שבו משתפות, נתמכות ומקבלות תזכורות. אפשר להשתתף בשקט לגמרי.",
     whatsappPendingText:

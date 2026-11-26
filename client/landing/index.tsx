@@ -11,6 +11,7 @@ import s from "./landing.module.css";
 import { ParentLoop, Reveal, SituationPicker, Syllabus } from "./Interactive";
 import { WaveDivider } from "./Icons";
 import {
+  TESTIMONIALS_PUBLICATION_CONSENT,
   finalCta,
   loopSection,
   shift,
@@ -227,25 +228,36 @@ export default function HeliSabagLanding({ copy: L, registration, schedule, days
         </div>
       </section>
 
-      {/* ──────────────────── המלצות ──────────────────── */}
+      {/* ──────────────────── המלצות ────────────────────
+          מרונדר רק כשיש הסכמת פרסום בכתב מכל כותבת. ראו את שער הפרסום ב-copy.ts.
+          כל עוד הדגל false, שום טקסט המלצה לא מגיע לדף — גם לא ב-Preview. */}
       <section className={s.sectionDeep}>
         <div className="wrap">
           <SectionHead eyebrow={testimonialsSection.eyebrow} title={testimonialsSection.title} />
-          <Reveal>
-            <ul className={s.quotes}>
-              {testimonials.map((t, i) => (
-                <li key={t.id} className={s.quote} style={{ transitionDelay: `${i * 30}ms` }}>
-                  <blockquote>
-                    <p>{t.text}</p>
-                  </blockquote>
-                  <footer className={s.quoteFoot}>
-                    <span className={s.quoteTheme}>{t.theme}</span>
-                  </footer>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-          <p className={s.quotesNote}>{testimonialsSection.note}</p>
+          {TESTIMONIALS_PUBLICATION_CONSENT ? (
+            <>
+              <Reveal>
+                <ul className={s.quotes}>
+                  {testimonials.map((t, i) => (
+                    <li key={t.id} className={s.quote} style={{ transitionDelay: `${i * 30}ms` }}>
+                      <blockquote>
+                        <p>{t.text}</p>
+                      </blockquote>
+                      <footer className={s.quoteFoot}>
+                        <span className={s.quoteTheme}>{t.theme}</span>
+                      </footer>
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
+              <p className={s.quotesNote}>{testimonialsSection.note}</p>
+            </>
+          ) : (
+            <div className={s.quotesPending} role="note">
+              <strong>{testimonialsSection.pendingTitle}</strong>
+              <p>{testimonialsSection.pendingText}</p>
+            </div>
+          )}
         </div>
       </section>
 

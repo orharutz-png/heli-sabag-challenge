@@ -1061,3 +1061,27 @@
     transform: none;
   }
 }
+
+/* אזור ההמלצות כשאין עדיין הסכמת פרסום — מצב ריק מוסבר, בלי שום טקסט המלצה. */
+.quotesPending {
+  background: var(--c-surface);
+  border: 1.5px dashed color-mix(in srgb, var(--c-text) 22%, transparent);
+  border-radius: var(--radius);
+  padding: 26px 22px;
+  display: grid;
+  gap: 10px;
+  text-align: center;
+  justify-items: center;
+}
+
+.quotesPending strong {
+  font-family: "Heebo", var(--font), sans-serif;
+  font-size: 1.05rem;
+}
+
+.quotesPending p {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--c-muted);
+  line-height: 1.7;
+}
