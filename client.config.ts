@@ -1,3 +1,11 @@
+/*
+ * ===================== ענף QA — אל תשיק מכאן =====================
+ * ימים 1–3 פתוחים, 4–5 נעולים
+ * הענף הזה זהה ל-main בכל דבר חוץ מהתאריכים בקונפיגורציה, כדי שאפשר יהיה
+ * לבחון ב-Preview המוגן מצב שבפועל יקרה רק בינואר 2027.
+ * הגרסה האמיתית היא ענף preview. אין למזג את הענף הזה ל-main.
+ * ================================================================
+ */
 import { defineClientConfig } from "./src/config/schema";
 
 /**
@@ -99,7 +107,7 @@ export default defineClientConfig({
 
   landing: {
     hero: {
-      eyebrow: "אתגר חינמי · 5 ימים · להורים לילדים בגילאי 3–9",
+      eyebrow: "QA · ימים 1–3 פתוחים, 4–5 נעולים · אתגר חינמי · 5 ימים",
       title: "להחזיר את שיתוף הפעולה בבית, בלי לאבד את הקשר עם הילדים שלך",
       subtitle: "SOS להורים — 5 ימים של תגובה חדשה בזמן אמת.",
       ctaLabel: "אני רוצה להצטרף לאתגר",
@@ -230,8 +238,8 @@ export default defineClientConfig({
     // datesConfirmed: true כדי שניתן יהיה לבחון את חוויית המשתמש המלאה ב-Preview המוגן.
     // אישור התאריכים מול חלי נשאר חוסם פרסום, ו-isDemo: true חוסם Production ממילא.
     datesConfirmed: true,
-    registrationClosesAt: "2027-01-24T23:59",
-    portalClosesAt: "2027-02-04T23:59",
+    registrationClosesAt: "2027-12-30T23:59",
+    portalClosesAt: "2027-12-31T23:59",
   },
 
   days: [
@@ -240,7 +248,7 @@ export default defineClientConfig({
       title: "יום 1 · להבין איך ההתנהגות נוצרת",
       shortDescription:
         "מסמנות את הסיטואציה שמפעילה אותך, ומתחילות תצפית קצרה על מה שקורה סביבה.",
-      opensAt: "2027-01-24T08:00",
+      opensAt: "2026-11-24T08:00",
       content: {
         videos: [],
         tasks: [
@@ -326,7 +334,7 @@ export default defineClientConfig({
       title: "יום 2 · להיות המרחב הבטוח של הילד",
       shortDescription:
         "מה הילד מבקש מתחת להתנהגות, ואיך יוצאים מהלופ הרגשי היומיומי.",
-      opensAt: "2027-01-25T08:00",
+      opensAt: "2026-11-25T08:00",
       content: {
         videos: [],
         tasks: [
@@ -406,7 +414,7 @@ export default defineClientConfig({
       title: "יום 3 · ויסות הורי",
       shortDescription:
         "לזהות את האיום, לשנות פרשנות, ולבחור מנטרה ושאלה שמחזירות אותך להובלה.",
-      opensAt: "2027-01-26T08:00",
+      opensAt: "2026-11-26T08:00",
       content: {
         videos: [],
         tasks: [
@@ -520,7 +528,7 @@ export default defineClientConfig({
       title: "יום 4 · מודל הקרחון",
       shortDescription:
         "ההתנהגות היא רק הקצה. מתחת למים יושבים הצרכים — ושם מתחיל המענה.",
-      opensAt: "2027-01-27T08:00",
+      opensAt: "2027-06-01T08:00",
       content: {
         videos: [],
         tasks: [
@@ -613,7 +621,7 @@ export default defineClientConfig({
       title: "יום 5 · הקשר מעל הכל",
       shortDescription:
         "מחברות את הכלים, בוחרות קשר בסיטואציה אחת, ומזהות את ההצלחה הקטנה.",
-      opensAt: "2027-01-28T08:00",
+      opensAt: "2027-06-02T08:00",
       content: {
         videos: [],
         tasks: [
@@ -731,7 +739,7 @@ export default defineClientConfig({
   whatsapp: { groupUrl: null },
 
   portal: {
-    title: "פורטל האתגר · SOS להורים",
+    title: "QA · פורטל האתגר · SOS להורים",
     intro:
       "חמישה ימים, יום אחרי יום. כל יום נפתח לכולן באותה שעה — 08:00 — ונשאר פתוח עד סגירת הפורטל.",
     loginTitle: "כניסה לפורטל האתגר",
