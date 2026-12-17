@@ -21,6 +21,17 @@ test.describe("paid challenge (mock provider, signed webhook)", () => {
     await page.getByRole("button", { name: "תשלום מוצלח" }).click();
     await expect(page).toHaveURL(/\/thank-you$/);
     await expect(page.getByTestId("portal-password")).toHaveText(PASSWORD);
+    // Regression (fix v1.9.0, 17.12.2026): a real customer on a client site missed her access code
+    // entirely because the WhatsApp button rendered first and was the only thing she noticed. Access
+    // code + portal entry must render BEFORE the WhatsApp link, not after it — this is the actual fix,
+    // so pin the DOM order directly (see AccessDetails.tsx for the full story).
+    const order = await page.locator(".access > *").evaluateAll((els) => els.map((el) => el.className));
+    const codeIdx = order.findIndex((c) => c.includes("secret"));
+    const portalIdx = order.findIndex((c) => c.includes("btn-primary"));
+    const whatsappIdx = order.findIndex((c) => c.includes("btn-whatsapp"));
+    expect(codeIdx).toBeGreaterThanOrEqual(0);
+    expect(portalIdx).toBeGreaterThan(codeIdx);
+    expect(whatsappIdx).toBeGreaterThan(portalIdx);
     await page.screenshot({ path: "test-results/screens/paid-thank-you-desktop.png", fullPage: true });
   });
 

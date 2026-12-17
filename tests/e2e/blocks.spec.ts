@@ -38,6 +38,12 @@ test.describe("v1.1 platform features", () => {
     await expect(page.getByTestId("whatsapp-pending")).toHaveText("הקבוצה תיפתח בקרוב.");
     await expect(page.getByRole("link", { name: "הצטרפות לקבוצת ה-WhatsApp" })).toHaveCount(0);
     await expect(page.locator(".ty-step")).toHaveCount(3);
+    // Regression (fix v1.9.0, 17.12.2026): portal/access-code step must render before the WhatsApp step in
+    // the step-list layout too — same ordering fix as the plain layout (see AccessDetails.tsx).
+    const stepTexts = await page.locator(".ty-step").allInnerTexts();
+    expect(stepTexts[0]).toContain("שלב פורטל.");
+    expect(stepTexts[1]).toContain("שלב וואטסאפ.");
+    expect(stepTexts[2]).toContain("מה עכשיו");
     await expect(page.getByText("נתראה בקרוב.")).toBeVisible();
     await expect(page.getByTestId("portal-password")).toHaveText(PASSWORD);
     const firstView = await page.locator("main").innerText();
